@@ -1,10 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-export async function middleware(request: NextRequest) {
+
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
+
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -15,6 +17,7 @@ export async function middleware(request: NextRequest) {
       }
     }
   });
+
   const { data: { user } } = await supabase.auth.getUser();
   const paths = ["/dashboard", "/patients", "/opd", "/billing", "/payments", "/home-visits", "/appointments", "/exercises", "/reports", "/settings"];
   const needsAuth = paths.some((path) => request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(path + "/"));
@@ -26,4 +29,5 @@ export async function middleware(request: NextRequest) {
   }
   return response;
 }
+
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest).*)"] };

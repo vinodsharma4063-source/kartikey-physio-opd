@@ -3,13 +3,11 @@ import "./globals.css";
 import { clinic } from "@/lib/clinic";
 
 export const metadata: Metadata = {
-  title: {
-    default: clinic.name,
-    template: `%s | Kartikey Physiotherapy Clinic`
-  },
+  title: { default: clinic.name, template: `%s | Kartikey Physiotherapy Clinic` },
   description: "Clinic management and patient rehabilitation portal.",
   applicationName: clinic.name,
-  manifest: "/manifest.webmanifest"
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Kartikey Physio" }
 };
 
 export const viewport: Viewport = {
@@ -19,9 +17,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+  return <html lang="hi"><body>{children}</body></html>;
 }
