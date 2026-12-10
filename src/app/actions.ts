@@ -31,10 +31,17 @@ export async function addVisit(form: FormData) {
   const visit_date = text(form, "visit_date");
   const attendance_status = text(form, "attendance_status");
   const fee = money(text(form, "fee"));
+  const packageText = text(form, "package_id");
+  const package_id = packageText ? Number(packageText) : null;
   if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(visit_date)) throw new Error("मरीज और तारीख सही चुनें।");
   if (!["Present", "Absent", "Holiday"].includes(attendance_status) || fee === null) throw new Error("उपस्थिति या फीस सही नहीं है।");
+  if (package_id !== null) {
+    if (!Number.isSafeInteger(package_id) || package_id <= 0) throw new Error("पैकेज सही चुनें।");
+    const { data: selectedPackage } = await supabase.from("packages").select("id").eq("id", package_id).eq("patient_id", patient_id).maybeSingle();
+    if (!selectedPackage) throw new Error("यह पैकेज चुने गए मरीज का नहीं है।");
+  }
   const { error } = await supabase.from("visits").insert({
-    patient_id, visit_date, attendance_status, treatment: text(form, "treatment") || null,
+    patient_id, package_id, visit_date, attendance_status, treatment: text(form, "treatment") || null,
     fee: attendance_status === "Present" ? fee : 0, notes: text(form, "notes") || null
   });
   if (error) throw new Error("सेशन सेव नहीं हुआ: " + error.message);

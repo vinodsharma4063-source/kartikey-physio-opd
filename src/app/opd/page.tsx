@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { addVisit } from "@/app/actions";
 export default async function OpdPage() {
   const { supabase } = await requireUser();
-  const [{ data: patients }, { data: visits, error }] = await Promise.all([
+  const [{ data: patients }, { data: packages }, { data: visits, error }] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name").order("full_name").limit(500),
-    supabase.from("visits").select("id,patient_id,visit_date,session_number,attendance_status,treatment,fee,notes,patients(full_name,patient_code)").order("visit_date",{ascending:false}).order("id",{ascending:false}).limit(100)
+    supabase.from("packages").select("id,patient_id,package_name,total_sessions,completed_sessions,patients(full_name,patient_code)").order("created_at",{ascending:false}).limit(300),
+    supabase.from("visits").select("id,patient_id,package_id,visit_date,session_number,attendance_status,treatment,fee,notes,patients(full_name,patient_code)").order("visit_date",{ascending:false}).order("id",{ascending:false}).limit(100)
   ]);
   return <main className="min-h-screen p-5 sm:p-8"><div className="mx-auto max-w-6xl"><Link href="/dashboard" className="text-sm font-semibold text-blue-700">← डैशबोर्ड</Link><h1 className="mt-4 text-2xl font-bold">दैनिक उपस्थिति / OPD सेशन</h1>
     <div className="mt-6 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -13,6 +14,7 @@ export default async function OpdPage() {
         <form action={addVisit} className="mt-4 space-y-3">
           <label className="block text-sm">मरीज *<select name="patient_id" required className="mt-1 w-full rounded-lg border p-2"><option value="">मरीज चुनें</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.patient_code} — {p.full_name}</option>)}</select></label>
           <label className="block text-sm">तारीख *<input name="visit_date" type="date" required defaultValue={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="block text-sm">पैकेज (वैकल्पिक)<select name="package_id" className="mt-1 w-full rounded-lg border p-2"><option value="">सामान्य सेशन</option>{(packages??[]).map(p=><option key={p.id} value={p.id}>{p.package_name} — {(p.patients as {full_name?:string}|null)?.full_name??"मरीज"} ({p.completed_sessions??0}/{p.total_sessions})</option>)}</select></label>
           <label className="block text-sm">उपस्थिति<select name="attendance_status" className="mt-1 w-full rounded-lg border p-2"><option>Present</option><option>Absent</option><option>Holiday</option></select></label>
           <label className="block text-sm">उपचार<input name="treatment" placeholder="IFT, TENS..." className="mt-1 w-full rounded-lg border p-2"/></label>
           <label className="block text-sm">सेशन फीस (₹)<input name="fee" type="number" min="0" step="0.01" defaultValue="500" className="mt-1 w-full rounded-lg border p-2"/></label>
