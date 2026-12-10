@@ -58,6 +58,19 @@ export async function addPayment(form: FormData) {
   revalidatePath("/payments"); revalidatePath("/reports"); revalidatePath("/billing");
 }
 
+export async function addPackage(form: FormData) {
+  const { supabase } = await requireUser();
+  const patient_id = Number(text(form, "patient_id"));
+  const package_name = text(form, "package_name");
+  const total_sessions = Number(text(form, "total_sessions"));
+  const package_amount = money(text(form, "package_amount"));
+  const start_date = text(form, "start_date") || todayIndia();
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || package_name.length < 2 || !Number.isInteger(total_sessions) || total_sessions < 1 || total_sessions > 500 || package_amount === null || !/^\d{4}-\d{2}-\d{2}$/.test(start_date)) throw new Error("पैकेज विवरण सही भरें।");
+  const { error } = await supabase.from("packages").insert({ patient_id, package_name, total_sessions, package_amount, start_date });
+  if (error) throw new Error("पैकेज सेव नहीं हुआ: " + error.message);
+  revalidatePath("/packages"); revalidatePath("/patients");
+}
+
 export async function addHomeVisit(form: FormData) {
   const { supabase } = await requireUser();
   const patient_id = Number(text(form, "patient_id"));
