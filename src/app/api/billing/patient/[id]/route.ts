@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   ]);
   if (error || !patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
   const period = from && to ? `${from} to ${to}` : undefined;
-  const document = React.createElement(PatientBill, { patient, visits: visits ?? [], payments: payments ?? [], period }) as unknown as React.ReactElement<DocumentProps>;
+  const document = React.createElement(PatientBill, { patient, visits: (visits ?? []).map((visit) => ({ ...visit, visit_date: visit.visit_date ?? "" })), payments: payments ?? [], period }) as unknown as React.ReactElement<DocumentProps>;
   const pdf = await renderToBuffer(document);
   return new Response(Buffer.from(pdf), {
     headers: {
