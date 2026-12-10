@@ -14,7 +14,10 @@ async function allRows<T>(query: { range: (from: number, to: number) => PromiseL
 
 export async function GET() {
   try {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
+    const { data: profile, error: profileError } = await supabase.from("user_profiles").select("role").eq("user_id", user.id).maybeSingle();
+    if (profileError) throw new Error("Backup permission could not be verified.");
+    if (profile?.role !== "owner") return NextResponse.json({ error: "केवल क्लिनिक Owner बैकअप डाउनलोड कर सकता है।" }, { status: 403, headers: { "Cache-Control": "no-store" } });
     const tables = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
     const data = await Promise.all(tables.map(async (table) => {
       const query = supabase.from(table).select("*");
