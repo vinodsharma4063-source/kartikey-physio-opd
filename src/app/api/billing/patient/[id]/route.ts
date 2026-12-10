@@ -1,5 +1,5 @@
 import React from "react";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { PatientBill } from "@/lib/patient-bill";
@@ -15,7 +15,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     supabase.from("payments").select("payment_date,amount,payment_method,payment_category").eq("patient_id", patientId).order("payment_date")
   ]);
   if (error || !patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
-  const pdf = await renderToBuffer(React.createElement(PatientBill, { patient, visits: visits ?? [], payments: payments ?? [] }));
+  const document = React.createElement(PatientBill, { patient, visits: visits ?? [], payments: payments ?? [] }) as unknown as React.ReactElement<DocumentProps>;
+  const pdf = await renderToBuffer(document);
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
