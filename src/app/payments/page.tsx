@@ -12,7 +12,7 @@ export default async function PaymentsPage() {
       <section className="h-fit rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">नया भुगतान</h2><form action={addPayment} className="mt-4 space-y-3">
         <label className="block text-sm">मरीज *<select name="patient_id" required className="mt-1 w-full rounded-lg border p-2"><option value="">मरीज चुनें</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.patient_code} — {p.full_name}</option>)}</select></label>
         <label className="block text-sm">राशि (₹) *<input name="amount" type="number" min="0.01" step="0.01" required className="mt-1 w-full rounded-lg border p-2"/></label>
-        <label className="block text-sm">भुगतान तारीख *<input name="payment_date" type="date" required defaultValue={new Date().toLocaleDateString("en-CA")} className="mt-1 w-full rounded-lg border p-2"/></label>
+        <label className="block text-sm">भुगतान तारीख *<input name="payment_date" type="date" required defaultValue={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())} className="mt-1 w-full rounded-lg border p-2"/></label>
         <label className="block text-sm">माध्यम<select name="payment_method" className="mt-1 w-full rounded-lg border p-2"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option></select></label>
         <label className="block text-sm">प्रकार<select name="payment_category" className="mt-1 w-full rounded-lg border p-2"><option value="clinic">क्लिनिक</option><option value="home_visit">होम विजिट</option></select></label>
         <label className="block text-sm">नोट्स<textarea name="notes" rows={2} className="mt-1 w-full rounded-lg border p-2"/></label>

@@ -12,7 +12,7 @@ export default async function OpdPage() {
       <section className="h-fit rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">सेशन दर्ज करें</h2>
         <form action={addVisit} className="mt-4 space-y-3">
           <label className="block text-sm">मरीज *<select name="patient_id" required className="mt-1 w-full rounded-lg border p-2"><option value="">मरीज चुनें</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.patient_code} — {p.full_name}</option>)}</select></label>
-          <label className="block text-sm">तारीख *<input name="visit_date" type="date" required defaultValue={new Date().toLocaleDateString("en-CA")} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="block text-sm">तारीख *<input name="visit_date" type="date" required defaultValue={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())} className="mt-1 w-full rounded-lg border p-2"/></label>
           <label className="block text-sm">उपस्थिति<select name="attendance_status" className="mt-1 w-full rounded-lg border p-2"><option>Present</option><option>Absent</option><option>Holiday</option></select></label>
           <label className="block text-sm">उपचार<input name="treatment" placeholder="IFT, TENS..." className="mt-1 w-full rounded-lg border p-2"/></label>
           <label className="block text-sm">सेशन फीस (₹)<input name="fee" type="number" min="0" step="0.01" defaultValue="500" className="mt-1 w-full rounded-lg border p-2"/></label>
