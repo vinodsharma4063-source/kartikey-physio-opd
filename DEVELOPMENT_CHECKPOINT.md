@@ -1,6 +1,6 @@
 # Kartikey Clinic App — Development Checkpoint
 
-Checkpoint updated: 2026-12-10.
+Checkpoint updated: 2026-12-10 (continued work session).
 
 ## Source of truth
 - Repository: https://github.com/vinodsharma4063-source/kartikey-physio-opd
@@ -19,8 +19,9 @@ Checkpoint updated: 2026-12-10.
 ## Implemented in the development branch
 - Clinic landing page and Hindi staff login.
 - Supabase SSR client, sign-in, sign-out, callback and protected staff routes.
-- Password reset email flow and reset-password page (latest change; must still be verified end-to-end with a real inbox).
-- Patient registration/list/detail, OPD attendance/session UI, payment and home-visit forms, appointment module, exercise library, reports, billing and package pages/actions.
+- Password reset email flow and reset-password page (must still be verified end-to-end with a real inbox).
+- Home-visit status updates, appointment status updates, and owner-controlled exercise publishing controls.
+- Patient registration/list/detail with patient record editing, OPD attendance/session UI, payment and home-visit forms, appointment module with status changes, exercise library with owner publish/unpublish, reports, billing and package pages/actions.
 - PDF billing, Excel/report export, JSON backup export and PWA foundation are present in the branch.
 - Additive migration to link visits to treatment packages is recorded in `supabase/migrations/20261210080534_link_visits_to_packages.sql`; package-session counter trigger is part of that migration.
 - Clinic identity and professional registration details are centralized in `src/lib/clinic.ts`.
@@ -28,7 +29,7 @@ Checkpoint updated: 2026-12-10.
 ## Database and data safety
 - Connected Supabase project: `wzethhepoxpyyuyllyas` (Postgres 17, ap-northeast-1).
 - Supabase was paused/inactive earlier in this session and was restored; database later became accessible.
-- Earlier verified counts: patients 4, visits 11, payments 4. Do not assume these counts remain current without querying.
+- Latest live SQL counts checked on 2026-12-10: patients 4, visits 11, payments 4, packages 0, home_visits 0, appointments 0, exercise_library 0. No legacy patient, visit or payment rows were deleted.
 - Existing patient/visit/payment records were not deleted or overwritten.
 - Owner profile exists for `vinodsharma4063@gmail.com`; never set or disclose a password through chat. The user must use the reset-email flow and choose their own password.
 - Do not run destructive SQL, bulk import, truncate, or overwrite legacy tables.
@@ -47,10 +48,11 @@ Checkpoint updated: 2026-12-10.
 2. Wait for Vercel deployment quota to reset, then deploy the latest branch commit to preview first; inspect home page and login page visually and verify the button label is visible.
 3. Run GitHub Actions and inspect typecheck, lint, unit tests, production build and Playwright results for the latest commit. Do not report tests passed unless latest run confirms.
 4. Verify password reset email delivery and callback using the owner's inbox; user must set their own password.
-5. Audit every Supabase RLS policy, Storage bucket policy and staff role before enabling real patient workflows.
-6. End-to-end test patient create/search, OPD Present/Absent/Holiday, date sorting, package linkage, payments, home visits, appointments, PDF bill, Excel report and JSON backup export.
-7. Implement and test missing items: patient portal OTP/device binding and signed media URLs, WhatsApp Cloud API reminders, JSON backup import/restore with dry-run validation, complete role management and audit trail.
-8. Only after all security and acceptance checks, promote a verified deployment and give the user the Android/Windows PWA installation steps.
+5. Re-run and inspect CI on latest commit after patient-edit and status/publishing UI commits; the previous CI run for fc5460e passed all checks. Latest CI runs are in progress at checkpoint time.
+6. Audit every Supabase RLS policy, Storage bucket policy and staff role before enabling real patient workflows.
+7. End-to-end test patient create/edit/search, OPD Present/Absent/Holiday, date sorting, package linkage, payments, home visits, appointments and status changes, exercise publishing, PDF bill, Excel report and JSON backup export.
+8. Implement and test missing items: patient portal OTP/device binding and signed media URLs, WhatsApp Cloud API reminders, JSON backup import/restore with dry-run validation, complete role management and audit trail.
+9. Only after all security and acceptance checks, promote a verified deployment and give the user the Android/Windows PWA installation steps.
 
 ## Collaboration rules
 - Work only on `production-nextjs-migration` for the new app.
