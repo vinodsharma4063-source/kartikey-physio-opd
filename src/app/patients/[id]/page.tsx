@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";\nimport { updatePatient } from "@/app/actions";
+import { requireUser } from "@/lib/auth";
+import { updatePatient } from "@/app/actions";
 type Props = { params: Promise<{ id: string }> };
 export default async function PatientDetailPage({ params }: Props) {
   const { supabase } = await requireUser();
