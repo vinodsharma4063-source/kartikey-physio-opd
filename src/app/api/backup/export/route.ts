@@ -17,7 +17,7 @@ export async function GET() {
     const { supabase } = await requireUser();
     const tables = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
     const data = await Promise.all(tables.map(async (table) => {
-      const query = supabase.from(table).select("*").order("id", { ascending: true });
+      const query = supabase.from(table).select("*");
       return [table, await allRows(query)] as const;
     }));
     const payload = {
