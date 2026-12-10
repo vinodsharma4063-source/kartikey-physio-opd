@@ -141,3 +141,35 @@ export async function updatePatient(form: FormData) {
   revalidatePath(`/patients/${id}`);
   revalidatePath("/billing");
 }
+
+export async function updateHomeVisitStatus(form: FormData) {
+  const { supabase } = await requireUser();
+  const id = Number(text(form, "id"));
+  const status = text(form, "status");
+  if (!Number.isSafeInteger(id) || id <= 0 || !["Scheduled", "Completed", "Cancelled"].includes(status)) throw new Error("होम विजिट स्थिति सही चुनें।");
+  const { error } = await supabase.from("home_visits").update({ status }).eq("id", id);
+  if (error) throw new Error("स्थिति अपडेट नहीं हुई: " + error.message);
+  revalidatePath("/home-visits"); revalidatePath("/reports");
+}
+
+export async function updateAppointmentStatus(form: FormData) {
+  const { supabase } = await requireUser();
+  const id = Number(text(form, "id"));
+  const status = text(form, "status");
+  if (!Number.isSafeInteger(id) || id <= 0 || !["Scheduled", "Confirmed", "Completed", "Cancelled", "No Show"].includes(status)) throw new Error("अपॉइंटमेंट स्थिति सही चुनें।");
+  const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
+  if (error) throw new Error("अपॉइंटमेंट स्थिति अपडेट नहीं हुई: " + error.message);
+  revalidatePath("/appointments");
+}
+
+export async function setExercisePublished(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const id = Number(text(form, "id"));
+  const is_published = text(form, "is_published") === "true";
+  const { data: profile } = await supabase.from("user_profiles").select("role").eq("user_id", user.id).maybeSingle();
+  if (profile?.role !== "owner") throw new Error("केवल क्लिनिक मालिक व्यायाम प्रकाशित कर सकते हैं।");
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("व्यायाम रिकॉर्ड सही नहीं है।");
+  const { error } = await supabase.from("exercise_library").update({ is_published }).eq("id", id);
+  if (error) throw new Error("व्यायाम स्थिति अपडेट नहीं हुई: " + error.message);
+  revalidatePath("/exercises");
+}
