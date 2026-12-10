@@ -38,7 +38,7 @@ export async function addVisit(form: FormData) {
   const fee = money(text(form, "fee"));
   const packageText = text(form, "package_id");
   const package_id = packageText ? Number(packageText) : null;
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(visit_date)) throw new Error("मरीज और तारीख सही चुनें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !isIsoDate(visit_date)) throw new Error("मरीज और तारीख सही चुनें।");
   if (!["Present", "Absent", "Holiday"].includes(attendance_status) || fee === null) throw new Error("उपस्थिति या फीस सही नहीं है।");
   if (package_id !== null) {
     if (!Number.isSafeInteger(package_id) || package_id <= 0) throw new Error("पैकेज सही चुनें।");
@@ -61,7 +61,7 @@ export async function addPayment(form: FormData) {
   const payment_category = text(form, "payment_category");
   const homeVisitText = text(form, "home_visit_id");
   const home_visit_id = homeVisitText ? Number(homeVisitText) : null;
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !isIsoDate(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
   if (!["clinic", "home_visit"].includes(payment_category)) throw new Error("भुगतान का प्रकार चुनें।");
   if (payment_category === "home_visit") {
     if (home_visit_id === null || !Number.isSafeInteger(home_visit_id) || home_visit_id <= 0) throw new Error("होम विजिट भुगतान के लिए संबंधित होम विजिट चुनें।");
@@ -86,7 +86,7 @@ export async function addPackage(form: FormData) {
   const total_sessions = Number(text(form, "total_sessions"));
   const package_amount = money(text(form, "package_amount"));
   const start_date = text(form, "start_date") || todayIndia();
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || package_name.length < 2 || !Number.isInteger(total_sessions) || total_sessions < 1 || total_sessions > 500 || package_amount === null || !/^\d{4}-\d{2}-\d{2}$/.test(start_date)) throw new Error("पैकेज विवरण सही भरें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || package_name.length < 2 || !Number.isInteger(total_sessions) || total_sessions < 1 || total_sessions > 500 || package_amount === null || !isIsoDate(start_date)) throw new Error("पैकेज विवरण सही भरें।");
   const { error } = await supabase.from("packages").insert({ patient_id, package_name, total_sessions, package_amount, start_date });
   if (error) throw new Error("पैकेज सेव नहीं हुआ: " + error.message);
   revalidatePath("/packages"); revalidatePath("/patients");
