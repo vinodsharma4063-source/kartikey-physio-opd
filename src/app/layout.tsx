@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { clinic } from "@/lib/clinic";
-
+import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: { default: clinic.name, template: `%s | Kartikey Physiotherapy Clinic` },
   description: "Clinic management and patient rehabilitation portal.",
@@ -9,13 +9,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Kartikey Physio" }
 };
-
-export const viewport: Viewport = {
-  themeColor: "#0F6CBD",
-  width: "device-width",
-  initialScale: 1
-};
-
+export const viewport: Viewport = { themeColor: "#0F6CBD", width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="hi"><body>{children}</body></html>;
+  return <html lang="hi"><body><Providers>{children}</Providers></body></html>;
 }
