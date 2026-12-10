@@ -1,0 +1,20 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+type Props={searchParams:Promise<{month?:string}>};
+export default async function ReportsPage({searchParams}:Props){
+  const {supabase}=await requireUser();
+  const {month=new Date().toISOString().slice(0,7)}=await searchParams;
+  const safeMonth=/^\d{4}-\d{2}$/.test(month)?month:new Date().toISOString().slice(0,7);
+  const start=safeMonth+"-01";
+  const end=new Date(Number(safeMonth.slice(0,4)),Number(safeMonth.slice(5,7)),1).toISOString().slice(0,10);
+  const {data,error}=await supabase.from("payments").select("amount,payment_category,payment_date").gte("payment_date",start+"T00:00:00").lt("payment_date",end+"T00:00:00");
+  const clinic=(data??[]).filter(p=>p.payment_category!=="home_visit").reduce((s,p)=>s+Number(p.amount),0);
+  const home=(data??[]).filter(p=>p.payment_category==="home_visit").reduce((s,p)=>s+Number(p.amount),0);
+  const total=clinic+home;
+  return <main className="min-h-screen p-5 sm:p-8"><div className="mx-auto max-w-5xl"><Link href="/dashboard" className="text-sm font-semibold text-blue-700">← डैशबोर्ड</Link><h1 className="mt-4 text-2xl font-bold">मासिक कलेक्शन रिपोर्ट</h1>
+    <form className="mt-5 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm"><label className="text-sm">महीना<input name="month" type="month" defaultValue={safeMonth} className="mt-1 block rounded-lg border p-2"/></label><button className="rounded-lg bg-blue-700 px-4 py-2 text-white">रिपोर्ट देखें</button></form>
+    {error&&<p className="mt-4 text-rose-700">{error.message}</p>}
+    <section className="mt-6 grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><p className="text-sm text-slate-500">क्लिनिक कलेक्शन</p><p className="mt-2 text-2xl font-bold">₹{clinic.toFixed(2)}</p></div><div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><p className="text-sm text-slate-500">होम विजिट कलेक्शन</p><p className="mt-2 text-2xl font-bold">₹{home.toFixed(2)}</p></div><div className="rounded-2xl bg-blue-700 p-5 text-white shadow-sm"><p className="text-sm text-blue-100">कुल कलेक्शन</p><p className="mt-2 text-2xl font-bold">₹{total.toFixed(2)}</p></div></section>
+    <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">यह रिपोर्ट चुने गए महीने में वास्तव में प्राप्त भुगतान (payment date) के आधार पर है। बकाया सेशन फीस इसमें जमा राशि नहीं मानी जाती।</p>
+  </div></main>;
+}
