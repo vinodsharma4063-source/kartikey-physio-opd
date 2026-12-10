@@ -1,9 +1,0 @@
--- This migration was applied to the existing clinic Supabase project on 2026-12-10.
--- Existing legacy tables and rows are preserved. See AUDIT_REPORT_2026-12-10.md.
--- Added tables: home_visits, appointments, exercise_library, patient_portal_access,
--- patient_portal_access_logs, audit_logs, clinic_settings.
--- Added payments.home_visit_id and payments.payment_category.
--- Added private rehab-media Storage bucket and staff/owner access policies.
--- Added patient code sequence and date-ordered session numbering triggers.
--- Added owner/staff RLS policies and hardened payment/visit insert permissions.
--- The live database migration is authoritative; this file records the migration intent.
