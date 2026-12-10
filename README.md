@@ -1,21 +1,69 @@
 # Kartikey Physiotherapy & Rehabilitation Clinic
 
-Next.js App Router + TypeScript + Tailwind CSS migration workspace.
+Next.js App Router, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage, React PDF, ExcelJS and installable PWA.
 
-## Current status
-This branch starts the new application foundation alongside the preserved legacy React/Vite source. It is not yet a production application. Live patient data, Supabase schema/RLS, private storage, PDF workflows, WhatsApp, and deployment have not been connected or verified.
+## Official clinic identity
 
-## Local setup
-1. Install Node.js 20.9+.
-2. Copy `.env.example` to `.env.local`.
-3. Add the clinic's Supabase project URL and publishable/anon key only after confirming the project's RLS policies.
-4. Run `npm install`, then `npm run dev`.
+- **Clinic:** Kartikey Physiotherapy & Rehabilitation Clinic
+- **Hindi:** कार्तिकेय फिजियोथेरेपी एंड रिहैबिलिटेशन क्लिनिक
+- **Address:** Near Railway Station, Opposite to Nainital Bank, Lalkuan, District Nainital (Uttarakhand) – 262402
+- **Professional:** Dr. Vinod Sharma (Physiotherapist, BPT)
+- **Registration:** Uttarakhand Paramedical Council, Dehradun · BPT/029
+
+## Implemented in this branch
+
+- Supabase SSR login/logout and protected staff routes.
+- Existing patients, OPD visits, payments and user profiles retained in the connected database.
+- Patient list/search, patient detail and session history.
+- Daily OPD attendance (Present/Absent/Holiday), server-generated patient codes and date-ordered session numbering.
+- Clinic payments and home-visit payments with separate monthly collection totals.
+- Home-visit records and appointment scheduling.
+- Hindi exercise library records with diagnosis, phase, instructions, repetitions, precautions and quality metadata.
+- Complete patient PDF bill and date-to-date PDF bill.
+- Monthly Excel collection export.
+- Private JSON backup export.
+- Private rehab-media bucket, owner/staff RLS policies and audit logging.
+- Installable PWA shell with offline fallback page.
+
+## Not yet complete
+
+- Patient portal OTP/device binding, patient streaming UI and signed short-lived media links.
+- WhatsApp Cloud API delivery/reminders.
+- JSON backup import/restore workflow and safe cross-database migration.
+- Full package management, payment allocation ledger, editing/deleting UI and role administration.
+- Live hosting configuration and final device acceptance testing.
+
+Do not use this branch for clinical production until deployment environment variables, Auth password policy, owner login, real-device flows and backup/restore have been verified.
+
+## Supabase setup
+
+Copy .env.example to .env.local. The publishable key is intended for browser/server Supabase clients and relies on RLS. Never expose a service-role key in client code.
+
+Supabase migrations applied to the connected clinic project are recorded in supabase/migrations/. The legacy data was checked before the additive schema changes; no legacy patient, visit or payment rows were deleted.
+
+## Local development
+
+Node.js 22 is used by CI.
+
+```bash
+npm install
+npm run dev
+```
 
 ## Verification
-- `npm run typecheck`
-- `npm run lint`
-- `npm test`
-- `npm run build`
-- `npm run test:e2e`
 
-Do not deploy or import real patient data until schema migration, authorization policies, backups, and tests are reviewed.
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
+
+## Install on Android / Windows
+
+After Vercel hosting is connected and a production URL is published:
+- Android: open the clinic URL in Chrome and choose **Install app** / **Add to Home screen**.
+- Windows: open the clinic URL in Edge or Chrome and choose **Install this site as an app**.
+
+This is a PWA install, not a standalone signed .exe or .apk installer.
