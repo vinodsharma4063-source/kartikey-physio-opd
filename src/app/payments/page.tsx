@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { addPayment } from "@/app/actions";
 export default async function PaymentsPage() {
   const { supabase } = await requireUser();
-  const [{ data: patients }, { data: payments, error }] = await Promise.all([
+  const [{ data: patients }, { data: payments, error }, { data: homeVisits }] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name").order("full_name").limit(500),
-    supabase.from("payments").select("id,patient_id,amount,payment_method,payment_date,payment_category,notes,patients(full_name,patient_code)").order("payment_date",{ascending:false}).limit(100)
+    supabase.from("payments").select("id,patient_id,amount,payment_method,payment_date,payment_category,notes,patients(full_name,patient_code)").order("payment_date",{ascending:false}).limit(100),
+    supabase.from("home_visits").select("id,patient_id,visit_date,status,patients(full_name,patient_code)").order("visit_date",{ascending:false}).limit(300)
   ]);
   return <main className="min-h-screen p-5 sm:p-8"><div className="mx-auto max-w-6xl"><Link href="/dashboard" className="text-sm font-semibold text-blue-700">← डैशबोर्ड</Link><h1 className="mt-4 text-2xl font-bold">भुगतान प्रबंधन</h1>
     <div className="mt-6 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -15,6 +16,7 @@ export default async function PaymentsPage() {
         <label className="block text-sm">भुगतान तारीख *<input name="payment_date" type="date" required defaultValue={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())} className="mt-1 w-full rounded-lg border p-2"/></label>
         <label className="block text-sm">माध्यम<select name="payment_method" className="mt-1 w-full rounded-lg border p-2"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option></select></label>
         <label className="block text-sm">प्रकार<select name="payment_category" className="mt-1 w-full rounded-lg border p-2"><option value="clinic">क्लिनिक</option><option value="home_visit">होम विजिट</option></select></label>
+        <label className="block text-sm">होम विजिट (केवल होम विजिट भुगतान के लिए)<select name="home_visit_id" className="mt-1 w-full rounded-lg border p-2"><option value="">होम विजिट चुनें</option>{(homeVisits??[]).map(v=><option key={v.id} value={v.id}>{v.visit_date} — {(v.patients as {patient_code?:string,full_name?:string}|null)?.patient_code??""} {(v.patients as {full_name?:string}|null)?.full_name??""} · {v.status}</option>)}</select></label>
         <label className="block text-sm">नोट्स<textarea name="notes" rows={2} className="mt-1 w-full rounded-lg border p-2"/></label>
         <button className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white">भुगतान सेव करें</button>
       </form></section>
