@@ -9,7 +9,9 @@ export default function HomePage() {
         <p className="mt-7 text-sm font-semibold tracking-wide text-teal-100">CLINIC MANAGEMENT & REHABILITATION</p>
         <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight sm:text-4xl">{clinic.name}</h1>
         <p className="mt-3 text-lg text-blue-100">{clinic.hindiName}</p>
-        <Link href="/login" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3 font-bold text-blue-800 shadow-sm hover:bg-blue-50">क्लिनिक लॉगिन खोलें</Link>
+        <Link href="/login" className="mt-8 inline-flex items-center justify-center rounded-xl px-6 py-3 font-bold shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" style={{ backgroundColor: "#ffffff", color: "#1e40af", minHeight: "48px" }}>
+          क्लिनिक लॉगिन खोलें
+        </Link>
       </div>
       <div className="grid gap-8 px-7 py-8 sm:grid-cols-[1.2fr_0.8fr] sm:px-12">
         <div><h2 className="text-lg font-bold text-slate-900">क्लिनिक विवरण</h2>
