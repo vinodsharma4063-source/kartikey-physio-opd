@@ -76,9 +76,10 @@ export async function addAppointment(form: FormData) {
   const { supabase, user } = await requireUser();
   const patient_name = text(form, "patient_name");
   const appointment_at = text(form, "appointment_at");
-  if (patient_name.length < 2 || !appointment_at) throw new Error("मरीज का नाम और अपॉइंटमेंट समय भरें।");
+  if (patient_name.length < 2 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(appointment_at)) throw new Error("मरीज का नाम और अपॉइंटमेंट समय भरें।");
   const { error } = await supabase.from("appointments").insert({
-    patient_name, phone: text(form, "phone") || null, appointment_at: new Date(appointment_at).toISOString(),
+    patient_name, phone: text(form, "phone") || null,
+    appointment_at: new Date(appointment_at + ":00+05:30").toISOString(),
     reason: text(form, "reason") || null, created_by: user.id
   });
   if (error) throw new Error("अपॉइंटमेंट सेव नहीं हुई: " + error.message);
