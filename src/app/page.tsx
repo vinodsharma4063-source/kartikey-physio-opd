@@ -2,27 +2,24 @@ import Link from "next/link";
 import { clinic } from "@/lib/clinic";
 
 export default function HomePage() {
-  return (
-    <main className="min-h-screen px-5 py-12 sm:px-8">
-      <section className="mx-auto max-w-4xl rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-12">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-700 text-2xl font-bold text-white">K+</div>
-        <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-teal-700">Clinic Management & Rehabilitation</p>
-        <h1 className="max-w-3xl text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">{clinic.name}</h1>
-        <p className="mt-3 text-lg text-slate-600">{clinic.hindiName}</p>
-        <div className="mt-7 space-y-2 text-sm text-slate-600">
-          <p>{clinic.address}</p>
-          <p className="font-medium text-slate-800">{clinic.physiotherapist}</p>
-          <p>{clinic.registrationAuthority} · Reg. No. {clinic.registrationNumber}</p>
-          <p>Mobile: {clinic.mobile}</p>
+  return <main className="min-h-screen px-5 py-10 sm:px-8 sm:py-16">
+    <section className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+      <div className="bg-gradient-to-br from-blue-800 via-blue-700 to-teal-700 px-7 py-10 text-white sm:px-12 sm:py-14">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl font-bold text-blue-800">K+</div>
+        <p className="mt-7 text-sm font-semibold tracking-wide text-teal-100">CLINIC MANAGEMENT & REHABILITATION</p>
+        <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight sm:text-4xl">{clinic.name}</h1>
+        <p className="mt-3 text-lg text-blue-100">{clinic.hindiName}</p>
+        <Link href="/login" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3 font-bold text-blue-800 shadow-sm hover:bg-blue-50">क्लिनिक लॉगिन खोलें</Link>
+      </div>
+      <div className="grid gap-8 px-7 py-8 sm:grid-cols-[1.2fr_0.8fr] sm:px-12">
+        <div><h2 className="text-lg font-bold text-slate-900">क्लिनिक विवरण</h2>
+          <p className="mt-3 text-sm leading-6 text-slate-600">{clinic.address}</p>
+          <p className="mt-4 font-semibold text-slate-900">{clinic.physiotherapist}</p>
+          <p className="mt-1 text-sm text-slate-600">{clinic.qualification}</p>
+          <p className="mt-1 text-sm text-slate-600">{clinic.registrationAuthority} · Reg. No. {clinic.registrationNumber}</p>
         </div>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link className="rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800" href="/login">Open Clinic Login</Link>
-          <span className="rounded-xl border border-slate-200 px-5 py-3 text-sm text-slate-600">Secure staff access</span>
-        </div>
-        <p className="mt-8 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-          Development build: patient records and live clinic services are not connected on this screen. Production access will be enabled only after database, access policies, and deployment checks are verified.
-        </p>
-      </section>
-    </main>
-  );
+        <div className="rounded-2xl bg-slate-50 p-5"><h2 className="font-bold text-slate-900">सुरक्षित क्लिनिक पोर्टल</h2><p className="mt-2 text-sm leading-6 text-slate-600">मरीजों का रिकॉर्ड, OPD सेशन, भुगतान, बिल और मासिक रिपोर्ट अधिकृत स्टाफ लॉगिन के बाद उपलब्ध हैं।</p><p className="mt-4 text-xs leading-5 text-slate-500">यह पोर्टल निजी क्लिनिक उपयोग के लिए है। कृपया अपना लॉगिन विवरण सुरक्षित रखें।</p></div>
+      </div>
+    </section>
+  </main>;
 }
