@@ -120,3 +120,24 @@ export async function addExercise(form: FormData) {
   if (error) throw new Error("व्यायाम सेव नहीं हुआ: " + error.message);
   revalidatePath("/exercises");
 }
+
+export async function updatePatient(form: FormData) {
+  const { supabase } = await requireUser();
+  const id = Number(text(form, "patient_id"));
+  const full_name = text(form, "full_name");
+  const ageText = text(form, "age");
+  const age = ageText ? Number(ageText) : null;
+  if (!Number.isSafeInteger(id) || id <= 0 || full_name.length < 2 ||
+      (age !== null && (!Number.isInteger(age) || age < 0 || age > 120))) {
+    throw new Error("मरीज की जानकारी सही भरें।");
+  }
+  const { error } = await supabase.from("patients").update({
+    full_name, phone: text(form, "phone") || null, age,
+    gender: text(form, "gender") || null, address: text(form, "address") || null,
+    diagnosis: text(form, "diagnosis") || null, medical_history: text(form, "medical_history") || null
+  }).eq("id", id);
+  if (error) throw new Error("मरीज का रिकॉर्ड अपडेट नहीं हुआ: " + error.message);
+  revalidatePath("/patients");
+  revalidatePath(`/patients/${id}`);
+  revalidatePath("/billing");
+}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";\nimport { updatePatient } from "@/app/actions";
 type Props = { params: Promise<{ id: string }> };
 export default async function PatientDetailPage({ params }: Props) {
   const { supabase } = await requireUser();
@@ -22,6 +22,20 @@ export default async function PatientDetailPage({ params }: Props) {
       <p className="mt-2 text-sm text-slate-600">{patient.phone ?? "मोबाइल उपलब्ध नहीं"} · {patient.age ?? "—"} · {patient.gender ?? "—"}</p>
       <p className="mt-2 text-sm">निदान: {patient.diagnosis ?? "—"}</p><p className="mt-1 text-sm">पता: {patient.address ?? "—"}</p><p className="mt-1 text-sm">मेडिकल हिस्ट्री: {patient.medical_history ?? "—"}</p>
       <div className="mt-5 grid grid-cols-3 gap-2"><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">सेशन फीस</span><b className="block">₹{fees.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">जमा (क्लिनिक)</span><b className="block">₹{paid.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">बाकी</span><b className="block">₹{(fees-paid).toFixed(2)}</b></div></div>
+      <details className="mt-5 rounded-xl border border-slate-200 p-4">
+        <summary className="cursor-pointer font-semibold text-blue-700">मरीज की जानकारी एडिट करें</summary>
+        <form action={updatePatient} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="patient_id" value={patientId}/>
+          <label className="text-sm">पूरा नाम *<input name="full_name" required minLength={2} defaultValue={patient.full_name} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="text-sm">मोबाइल<input name="phone" defaultValue={patient.phone??""} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="text-sm">उम्र<input name="age" type="number" min="0" max="120" defaultValue={patient.age??""} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="text-sm">लिंग<select name="gender" defaultValue={patient.gender??""} className="mt-1 w-full rounded-lg border p-2"><option value="">चुनें</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+          <label className="text-sm sm:col-span-2">निदान<input name="diagnosis" defaultValue={patient.diagnosis??""} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="text-sm sm:col-span-2">पता<textarea name="address" rows={2} defaultValue={patient.address??""} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="text-sm sm:col-span-2">मेडिकल हिस्ट्री<textarea name="medical_history" rows={3} defaultValue={patient.medical_history??""} className="mt-1 w-full rounded-lg border p-2"/></label>
+          <button className="rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white sm:col-span-2">मरीज की जानकारी अपडेट करें</button>
+        </form>
+      </details>
       <a href={`/api/billing/patient/${patientId}`} className="mt-5 inline-flex rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white">पूरा मरीज बिल PDF डाउनलोड</a>
       <form action={`/api/billing/patient/${patientId}`} method="get" className="mt-5 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm">किस तारीख से<input name="from" type="date" required className="mt-1 block w-full rounded-lg border p-2"/></label>
