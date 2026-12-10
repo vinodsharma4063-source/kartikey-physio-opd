@@ -504,6 +504,7 @@ export type Database = {
           fee: number | null
           id: number
           notes: string | null
+          package_id: number | null
           patient_id: number
           session_number: number | null
           treatment: string | null
@@ -516,6 +517,7 @@ export type Database = {
           fee?: number | null
           id?: never
           notes?: string | null
+          package_id?: number | null
           patient_id: number
           session_number?: number | null
           treatment?: string | null
@@ -527,12 +529,20 @@ export type Database = {
           fee?: number | null
           id?: never
           notes?: string | null
+          package_id?: number | null
           patient_id?: number
           session_number?: number | null
           treatment?: string | null
           visit_date?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "visits_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "visits_patient_id_fkey"
             columns: ["patient_id"]
