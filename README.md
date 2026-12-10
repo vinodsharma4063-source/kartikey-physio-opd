@@ -35,6 +35,10 @@ Next.js App Router, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage, 
 
 Do not use this branch for clinical production until deployment environment variables, Auth password policy, owner login, real-device flows and backup/restore have been verified.
 
+## Step-by-step Windows and Android setup
+
+See [docs/INSTALL-WINDOWS-ANDROID.md](docs/INSTALL-WINDOWS-ANDROID.md) for the verified setup guide for this existing repository and Supabase project. It covers Node.js 22, environment variables, safe migration checks, Owner profile creation, local verification, Vercel hosting, PWA installation, offline limitations, backups and Git sync. Do not create a second Supabase project for this branch.
+
 ## Supabase setup
 
 Copy .env.example to .env.local. The publishable key is intended for browser/server Supabase clients and relies on RLS. Never expose a service-role key in client code.
