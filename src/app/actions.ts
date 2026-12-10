@@ -54,11 +54,20 @@ export async function addPayment(form: FormData) {
   const amount = money(text(form, "amount"));
   const payment_date = text(form, "payment_date") || todayIndia();
   const payment_category = text(form, "payment_category");
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
+  const homeVisitText = text(form, "home_visit_id");
+  const home_visit_id = homeVisitText ? Number(homeVisitText) : null;
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
   if (!["clinic", "home_visit"].includes(payment_category)) throw new Error("भुगतान का प्रकार चुनें।");
+  if (payment_category === "home_visit") {
+    if (home_visit_id === null || !Number.isSafeInteger(home_visit_id) || home_visit_id <= 0) throw new Error("होम विजिट भुगतान के लिए संबंधित होम विजिट चुनें।");
+    const { data: linkedVisit, error: visitError } = await supabase.from("home_visits").select("id").eq("id", home_visit_id).eq("patient_id", patient_id).maybeSingle();
+    if (visitError || !linkedVisit) throw new Error("चुनी गई होम विजिट इस मरीज की नहीं है।");
+  } else if (home_visit_id !== null) {
+    throw new Error("क्लिनिक भुगतान में होम विजिट लिंक नहीं हो सकती।");
+  }
   const { error } = await supabase.from("payments").insert({
     patient_id, amount, payment_date: new Date(payment_date + "T12:00:00+05:30").toISOString(),
-    payment_method: text(form, "payment_method") || "Cash", payment_category,
+    payment_method: text(form, "payment_method") || "Cash", payment_category, home_visit_id,
     notes: text(form, "notes") || null
   });
   if (error) throw new Error("भुगतान सेव नहीं हुआ: " + error.message);
