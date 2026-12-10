@@ -56,7 +56,7 @@ export async function addPayment(form: FormData) {
   const payment_category = text(form, "payment_category");
   const homeVisitText = text(form, "home_visit_id");
   const home_visit_id = homeVisitText ? Number(homeVisitText) : null;
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
   if (!["clinic", "home_visit"].includes(payment_category)) throw new Error("भुगतान का प्रकार चुनें।");
   if (payment_category === "home_visit") {
     if (home_visit_id === null || !Number.isSafeInteger(home_visit_id) || home_visit_id <= 0) throw new Error("होम विजिट भुगतान के लिए संबंधित होम विजिट चुनें।");
