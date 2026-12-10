@@ -30,7 +30,7 @@ Next.js App Router, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage, 
 - Patient portal OTP/device binding, patient streaming UI and signed short-lived media links.
 - WhatsApp Cloud API delivery/reminders.
 - JSON backup import/restore workflow and safe cross-database migration.
-- Full package management, payment allocation ledger, editing/deleting UI and role administration.
+- Package editing/deletion, payment allocation ledger, refunds and role administration.
 - Live hosting configuration and final device acceptance testing.
 
 Do not use this branch for clinical production until deployment environment variables, Auth password policy, owner login, real-device flows and backup/restore have been verified.
