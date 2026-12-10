@@ -9,6 +9,11 @@ const money = (value: string) => {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const isIsoDate = (value: string) => {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 export async function addPatient(form: FormData) {
   const { supabase } = await requireUser();
@@ -92,10 +97,12 @@ export async function addHomeVisit(form: FormData) {
   const patient_id = Number(text(form, "patient_id"));
   const visit_date = text(form, "visit_date");
   const fee = money(text(form, "fee"));
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !visit_date || fee === null) throw new Error("होम विजिट विवरण सही भरें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !isIsoDate(visit_date) || fee === null) throw new Error("होम विजिट विवरण सही भरें।");
+  const status = text(form, "status") || "Scheduled";
+  if (!["Scheduled", "Completed", "Cancelled"].includes(status)) throw new Error("होम विजिट की स्थिति सही चुनें।");
   const { error } = await supabase.from("home_visits").insert({
     patient_id, visit_date, fee, treatment: text(form, "treatment") || null,
-    status: text(form, "status") || "Scheduled", notes: text(form, "notes") || null
+    status, notes: text(form, "notes") || null
   });
   if (error) throw new Error("होम विजिट सेव नहीं हुई: " + error.message);
   revalidatePath("/home-visits");
