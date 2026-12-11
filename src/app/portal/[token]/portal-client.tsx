@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type PortalData = { ok?: boolean; message?: string; patient?: { id:number; name:string; patient_code:string|null }; exercises?: Array<{ id:number; title_hi:string; diagnosis:string; rehab_phase:string; instructions_hi:string; purpose_hi:string|null; starting_position_hi:string|null; repetitions:string|null; duration:string|null; precautions_hi:string|null; patient_notes_hi:string|null }> };
@@ -21,7 +21,7 @@ export default function PatientPortalClient({ token }: { token:string }) {
   const [data,setData] = useState<PortalData|null>(null);
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
-  async function verify(event: React.FormEvent) {
+  async function verify(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const tokenHash = await sha256(token);
