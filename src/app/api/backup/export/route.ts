@@ -20,8 +20,10 @@ export async function GET() {
     if (profile?.role !== "owner") return NextResponse.json({ error: "Only the clinic Owner can download backups." }, { status: 403, headers: { "Cache-Control": "no-store" } });
     const tables = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
     const data = await Promise.all(tables.map(async (table) => {
-      const query = supabase.from(table).select("*");
-      return [table, await allRows(query)] as const;
+      if (table === "clinic_settings") {
+        return [table, await allRows(supabase.from("clinic_settings").select("*").order("setting_key"))] as const;
+      }
+      return [table, await allRows(supabase.from(table).select("*").order("id"))] as const;
     }));
     const payload = {
       format: "kartikey-clinic-backup",
