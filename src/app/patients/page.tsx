@@ -4,13 +4,13 @@ import { addPatient } from "@/app/actions";
 
 type Props = { searchParams: Promise<{ q?: string; page?: string }> };
 const PAGE_SIZE = 50;
-const safeSearch = (value: string) => value.trim().replace(/[^\\p{L}\\p{N}\\s+\\-]/gu, "").slice(0, 80).trim();
+const safeSearch = (value: string) => value.trim().replace(/[^\p{L}\p{N}\\s+\\-]/gu, "").slice(0, 80).trim();
 
 export default async function PatientsPage({ searchParams }: Props) {
   const { supabase } = await requireUser();
   const params = await searchParams;
   const q = safeSearch(params.q ?? "");
-  const page = /^\\d+$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
+  const page = /^\d+$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
   let query = supabase.from("patients").select("id,patient_code,full_name,phone,age,gender,diagnosis,created_at", { count: "exact" }).order("created_at", { ascending: false });
   if (q) query = query.or(`full_name.ilike.%${q}%,patient_code.ilike.%${q}%,phone.ilike.%${q}%`);
   const from = (page - 1) * PAGE_SIZE;
