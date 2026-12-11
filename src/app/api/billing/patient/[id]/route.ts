@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   let visitsQuery = supabase.from("visits").select("visit_date,session_number,attendance_status,treatment,fee").eq("patient_id", patientId).order("visit_date").order("id");
-  let paymentsQuery = supabase.from("payments").select("payment_date,amount,payment_method,payment_category").eq("patient_id", patientId).order("payment_date");
+  let paymentsQuery = supabase.from("payments").select("payment_date,amount,payment_method,payment_category,visit_id,package_id,home_visit_id").eq("patient_id", patientId).order("payment_date");
   if (from && to) {
     visitsQuery = visitsQuery.gte("visit_date", from).lte("visit_date", to);
     paymentsQuery = paymentsQuery.gte("payment_date", from + "T00:00:00+05:30").lt("payment_date", new Date(new Date(to + "T00:00:00+05:30").getTime() + 86400000).toISOString());
