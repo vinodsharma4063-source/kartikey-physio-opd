@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { updatePatient, assignExerciseToPatient, deactivatePatientExercise } from "@/app/actions";
 import { calculateAccountLedger } from "@/lib/billing";
+import PatientPortalIssuer from "./portal-issuer";
 type Props = { params: Promise<{ id: string }> };
 
 async function allRows<T>(query: { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> }) {
@@ -76,6 +77,7 @@ export default async function PatientDetailPage({ params }: Props) {
         </form>
         <div className="mt-4 divide-y rounded-lg border bg-white">{assignments.map(a=>{const e=exercises.find(item=>item.id===a.exercise_id);return <div key={a.id} className="flex items-center justify-between gap-3 p-3"><div><b className="text-sm">{e?.title_hi??"Exercise"}</b><p className="text-xs text-slate-500">{e?.diagnosis} · {e?.rehab_phase}{a.patient_notes_hi? " · "+a.patient_notes_hi:""}</p></div><form action={deactivatePatientExercise}><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="assignment_id" value={a.id}/><button className="rounded-lg border px-3 py-1.5 text-xs font-semibold">Remove</button></form></div>})}{!assignments.length&&<p className="p-4 text-sm text-slate-500">अभी कोई exercise assign नहीं है।</p>}</div>
       </section>
+      <PatientPortalIssuer patientId={patientId}/>
       <a href={`/api/billing/patient/${patientId}`} className="mt-5 inline-flex rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white">Download Complete Patient Bill PDF</a>
       <form action={`/api/billing/patient/${patientId}`} method="get" className="mt-5 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm">From Date<input name="from" type="date" required className="mt-1 block w-full rounded-lg border p-2"/></label>
