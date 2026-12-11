@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 
 const TABLES = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
+const PRIMARY_KEYS: Record<(typeof TABLES)[number], string> = { patients:"id", visits:"id", payments:"id", packages:"id", home_visits:"id", appointments:"id", exercise_library:"id", clinic_settings:"setting_key" };
 const MAX_BYTES = 20 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
@@ -33,13 +34,22 @@ export async function POST(request: NextRequest) {
     const { data: existing, error } = await supabase.from("patients").select("patient_code").in("patient_code", [...new Set(codes)]);
     if (error) return NextResponse.json({ error: "Could not check duplicates against existing patients." }, { status: 500 });
     const existingCodes = (existing ?? []).map((p) => p.patient_code).filter((v): v is string => Boolean(v));
+    const existingCountsEntries = await Promise.all(TABLES.map(async (table) => {
+      const { count, error: countError } = await supabase.from(table).select(PRIMARY_KEYS[table], { count: "exact", head: true });
+      if (countError) throw new Error("Could not verify whether the clinic database is empty.");
+      return [table, count ?? 0] as const;
+    }));
+    const existingRecordCounts = Object.fromEntries(existingCountsEntries);
+    const targetIsEmpty = Object.values(existingRecordCounts).every((count) => count === 0);
     return NextResponse.json({
       valid: true, version: payload.version, exportedAt: payload.exportedAt ?? null,
       clinic: typeof payload.clinic === "string" ? payload.clinic : "Unknown clinic",
       counts, duplicatePatientCodesInFile: duplicateInFile,
       patientCodesAlreadyInClinic: existingCodes,
-      importEnabled: false,
-      message: "This is only a preview. No records have been imported or overwritten in the database."
+      existingRecordCounts,
+      targetIsEmpty,
+      importEnabled: targetIsEmpty && duplicateInFile.length === 0 && existingCodes.length === 0,
+      message: targetIsEmpty ? "Backup validated. The clinic data tables are empty and ready for a protected import." : "Import is blocked because this clinic already contains records. Nothing will be overwritten."
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Backup preview failed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
