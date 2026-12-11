@@ -17,3 +17,24 @@ test("health endpoint responds", async ({ request }) => {
   const body = await response.json();
   expect(body.status).toBe("ok");
 });
+
+test("clinic staff login form is readable and usable", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Clinic Staff Login" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign In Securely" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Forgot Password? Send Reset Email" })).toBeVisible();
+  await expect(page.getByText("For authorized clinic staff only.", { exact: false })).toBeVisible();
+});
+
+test("login page fits a mobile viewport without horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Clinic Staff Login" })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+});
