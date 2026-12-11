@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { isIsoDate, isLocalDateTime } from "@/lib/validation";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const money = (value: string) => {
@@ -189,6 +190,29 @@ export async function finalizeExerciseMediaUpload(exerciseId: number, path: stri
   revalidatePath("/exercises");
 }
  
+export async function issuePatientPortalLink(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const patient_id = Number(text(form, "patient_id"));
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0) throw new Error("Invalid patient.");
+  const { data: profile, error: profileError } = await supabase.from("user_profiles").select("role").eq("user_id", user.id).maybeSingle();
+  if (profileError || !["owner", "staff"].includes(profile?.role ?? "")) throw new Error("Portal link जारी करने की अनुमति नहीं है।");
+  const { data: patient, error: patientError } = await supabase.from("patients").select("id,phone").eq("id", patient_id).maybeSingle();
+  if (patientError || !patient) throw new Error("मरीज का रिकॉर्ड नहीं मिला।");
+  const token = randomBytes(32).toString("base64url");
+  const pin = String(randomInt(0, 1000000)).padStart(6, "0");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const otpHash = createHash("sha256").update(pin).digest("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  const { error } = await supabase.from("patient_portal_access").insert({
+    patient_id, token_hash: tokenHash, otp_hash: otpHash, otp_expires_at: otpExpiresAt,
+    expires_at: expiresAt, max_views: 20, created_by: user.id
+  });
+  if (error) throw new Error("Portal link नहीं बन पाया: " + error.message);
+  revalidatePath(`/patients/${patient_id}`);
+  return { ok: true as const, token, pin, expiresAt, phone: patient.phone ?? "" };
+}
+
 export async function assignExerciseToPatient(form: FormData) {
   const { supabase, user } = await requireUser();
   const patient_id = Number(text(form, "patient_id"));
