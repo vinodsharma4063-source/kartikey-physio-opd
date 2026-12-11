@@ -4,15 +4,15 @@ import { requireUser } from "@/lib/auth";
 import { navigation } from "@/lib/clinic";
 
 const descriptions: Record<string, string> = {
-  patients: "नए Patient का पंजीकरण, Patient की जानकारी, खोज और Treatment इतिहास।",
-  opd: "रोज़ाना Attendance, Date के अनुसार Session, Treatment और Session Fee।",
-  billing: "एक Session, Date-से-Date और पूरा Patient बिल PDF।",
-  payments: "Payment एंट्री, Payment History और Balance Due बैलेंस।",
-  "home-visits": "Home Visits शेड्यूल, Fee और अलग आय रिकॉर्ड।",
-  appointments: "Patientों की Appointments और फॉलो-अप।",
+  patients: "Patient registration, patient details, search and treatment history.",
+  opd: "Daily attendance, date-wise sessions, treatments and session fees.",
+  billing: "Single-session, date-range and complete patient bill PDFs.",
+  payments: "Payment entries, payment history and outstanding balances.",
+  "home-visits": "Home visit scheduling, fees and separate income records.",
+  appointments: "Patient appointments and follow-ups.",
   exercises: "Hindi exercise content organized by diagnosis and rehabilitation phase.",
-  reports: "मासिक Clinic आय, Home Visits आय और Total Collection।",
-  settings: "Clinic प्रोफाइल, स्टाफ और ऐप सेटिंग्स।"
+  reports: "Monthly clinic income, home visit income and total collections.",
+  settings: "Clinic profile, staff and app settings."
 };
 
 type Props = { params: Promise<{ module: string }> };
@@ -32,7 +32,7 @@ export default async function ModulePage({ params }: Props) {
         <p className="mt-3 max-w-2xl leading-7 text-slate-600">{descriptions[module]}</p>
         <div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <h2 className="font-semibold text-amber-950">Module Under Development</h2>
-          <p className="mt-2 text-sm leading-6 text-amber-900">मौजूदा Supabase database अभी उपलब्ध नहीं है। Patientों का डेटा सुरक्षित रखने के लिए इस मॉड्यूल में अभी कोई रिकॉर्ड पढ़ने या लिखने की अनुमति नहीं दी गई है। Database schema और RLS सत्यापन के बाद ही इसे सक्रिय किया जाएगा।</p>
+          <p className="mt-2 text-sm leading-6 text-amber-900">This module is being prepared. To protect clinic data, record access remains disabled until the database schema and Row Level Security (RLS) have been verified.</p>
         </div>
       </section>
     </div>
