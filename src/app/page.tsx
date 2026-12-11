@@ -37,7 +37,7 @@ export default function HomePage() {
               <h1 className="max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[3.25rem]">{clinic.name}</h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-blue-50 sm:text-lg">Personalized physiotherapy, rehabilitation and patient-focused care in Lalkuan, Uttarakhand.</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Clinic Staff Login <span className="ml-2" aria-hidden="true">→</span></Link>
+                <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-3 text-sm font-extrabold shadow-lg transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" style={{ backgroundColor: "#ffffff", color: "#123cbd" }}>Clinic Staff Login <span className="ml-2" aria-hidden="true">→</span></Link>
                 <a href="#clinic-information" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/40 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20">Clinic Information</a>
               </div>
             </div>
