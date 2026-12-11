@@ -25,17 +25,19 @@ export default async function LoginPage({ searchParams }: Props) {
         {message === "reset_sent" && <p role="status" className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">If this email is registered, a password reset link has been sent. Check your inbox and spam folder.</p>}
         {message === "password_updated" && <p role="status" className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Password updated. Sign in with your new password.</p>}
         <form action={signInWithPassword} className="mt-6 space-y-4">
-          <label className="block text-sm font-semibold text-slate-700">Email
-            <input name="email" type="email" autoComplete="username" required defaultValue="vinodsharma4063@gmail.com" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          <label className="block text-sm font-semibold text-slate-700">Account email
+            <input name="email" type="email" autoComplete="username" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
           </label>
           <label className="block text-sm font-semibold text-slate-700">Password
             <input name="password" type="password" autoComplete="current-password" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
           </label>
           <LoginSubmitButton />
         </form>
-        <form action={requestPasswordReset} className="mt-4">
-          <input type="hidden" name="email" value="vinodsharma4063@gmail.com" />
-          <button className="text-sm font-semibold text-blue-700 hover:underline">Forgot Password? Send Reset Email</button>
+        <form action={requestPasswordReset} className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+          <label className="block text-sm font-semibold text-slate-700">Email for password reset
+            <input name="email" type="email" autoComplete="email" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          </label>
+          <button className="text-sm font-semibold text-blue-700 hover:underline">Send Password Reset Email</button>
         </form>
         <p className="mt-5 text-xs leading-5 text-slate-500">For authorized clinic staff only. Public account registration is disabled.</p>
       </section>
