@@ -1505,7 +1505,7 @@ const safe = value =>
           </table>
         </div>
         <h2>Secure Data Backup / Restore</h2>
-        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी AES-256 Encryption के साथ JSON फाइल में सुरक्षित होगी। Login Profiles, OTP Tokens और Patient Portal Access Logs सुरक्षा कारणों से शामिल नहीं हैं।</p>
+        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी AES-256 Encryption के साथ JSON फाइल में सुरक्षित होगी। Login Profiles, OTP Tokens, Patient Portal Access Logs और Security Audit Logs सुरक्षा कारणों से शामिल नहीं हैं।</p>
         <button type="button" onClick={exportClinicBackup} disabled={backupBusy}>
           {backupBusy ? "Please wait..." : "Download Clinic Data Backup (JSON)"}
         </button>
