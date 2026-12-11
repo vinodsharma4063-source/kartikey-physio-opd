@@ -574,7 +574,20 @@ const safe = value =>
       <p>Absent: ${billVisits.filter(v =>
         v.attendance_status === "Absent"
       ).length}</p>
-      अवधि का बकाया (Period Balance)
+      <p>Sunday / Weekly Holiday: ${billVisits.filter(v =>
+        v.attendance_status === "Sunday"
+      ).length}</p>
+      <p>Other Holidays: ${billVisits.filter(v =>
+        v.attendance_status === "Holiday"
+      ).length}</p>
+      <p>Period Session Fees: ₹${money(billTotalFee)}</p>
+      <p>Payments Received in Period: ₹${money(billTotalPaid)}</p>
+      <p class="balance">
+        ${billDifference > 0 ? "Period Balance Due" :
+          billDifference < 0 ? "Period Advance" : "Period No Due"}:
+        ₹${money(Math.abs(billDifference))}
+      </p>
+    </div>
   ` : "";
 
   const billTitle = mode === "single"
