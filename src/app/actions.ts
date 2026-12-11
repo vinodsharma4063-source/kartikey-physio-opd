@@ -42,7 +42,8 @@ export async function addVisit(form: FormData) {
   if (!["Present", "Absent", "Holiday"].includes(attendance_status) || fee === null) throw new Error("Select a valid attendance status and fee.");
   if (package_id !== null) {
     if (!Number.isSafeInteger(package_id) || package_id <= 0) throw new Error("Select a valid package.");
-    const { data: selectedPackage } = await supabase.from("packages").select("id").eq("id", package_id).eq("patient_id", patient_id).maybeSingle();
+    const { data: selectedPackage, error: packageError } = await supabase.from("packages").select("id").eq("id", package_id).eq("patient_id", patient_id).maybeSingle();
+    if (packageError) throw new Error("Could not verify the selected package. Please try again.");
     if (!selectedPackage) throw new Error("This package does not belong to the selected patient.");
   }
   const { error } = await supabase.from("visits").insert({
