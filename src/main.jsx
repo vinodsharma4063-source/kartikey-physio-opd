@@ -97,6 +97,14 @@ const [billToText, setBillToText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [backupMessage, setBackupMessage] = useState("");
+  const [backupBusy, setBackupBusy] = useState(false);
+  const backupInputRef = useRef(null);
+  const [reportMonth, setReportMonth] = useState(getLocalISODate().slice(0, 7));
+  const [monthlyCollection, setMonthlyCollection] = useState({
+    clinic: 0, home: 0, total: 0, paymentCount: 0
+  });
+  const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -115,6 +123,10 @@ const [billToText, setBillToText] = useState("");
   useEffect(() => {
     if (session) loadPatients();
   }, [session]);
+
+  useEffect(() => {
+    if (session && reportMonth) loadMonthlyCollection();
+  }, [session, reportMonth]);
 
   async function login(e) {
     e.preventDefault();
@@ -136,6 +148,156 @@ const [billToText, setBillToText] = useState("");
     await supabase.auth.signOut();
     setSession(null);
     setSelectedPatient(null);
+  }
+
+  async function loadMonthlyCollection() {
+    setReportLoading(true);
+    try {
+      const [year, month] = reportMonth.split("-").map(Number);
+      const nextMonth = month === 12
+        ? `${year + 1}-01-01`
+        : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+      const startDate = `${reportMonth}-01`;
+
+      const { data, error } = await supabase
+        .from("payments")
+        .select("amount, payment_category, home_visit_id, payment_date")
+        .gte("payment_date", startDate)
+        .lt("payment_date", nextMonth);
+
+      if (error) throw error;
+
+      const totals = (data || []).reduce((acc, payment) => {
+        const category = payment.payment_category ||
+          (payment.home_visit_id ? "home_visit" : "clinic");
+        const amount = Number(payment.amount || 0);
+        if (category === "home_visit") acc.home += amount;
+        else acc.clinic += amount;
+        acc.paymentCount += 1;
+        return acc;
+      }, { clinic: 0, home: 0, paymentCount: 0 });
+
+      setMonthlyCollection({
+        ...totals,
+        total: totals.clinic + totals.home
+      });
+    } catch (err) {
+      setError("Monthly Collection Report: " + err.message);
+    } finally {
+      setReportLoading(false);
+    }
+  }
+
+  const BACKUP_TABLES = [
+    "patients", "packages", "visits", "home_visits", "appointments",
+    "exercise_library", "patient_exercise_assignments", "payments",
+    "payment_allocations", "clinic_settings"
+  ];
+
+  async function verifyClinicOwner() {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData?.user) {
+      throw new Error("कृपया Owner Account से Login करें।");
+    }
+    const { data: profile, error: profileError } = await supabase
+      .from("user_profiles")
+      .select("role")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (profile?.role !== "owner") {
+      throw new Error("Backup और Restore केवल Clinic Owner कर सकता है।");
+    }
+    return authData.user;
+  }
+
+  async function exportClinicBackup() {
+    setBackupBusy(true);
+    setBackupMessage("");
+    try {
+      const user = await verifyClinicOwner();
+      const results = await Promise.all(BACKUP_TABLES.map(table =>
+        supabase.from(table).select("*")
+      ));
+      const backup = {
+        format: "kartikey-clinic-backup",
+        version: 1,
+        clinic: CLINIC_NAME,
+        created_at: new Date().toISOString(),
+        created_by: user.email || user.id,
+        tables: {}
+      };
+      results.forEach((result, index) => {
+        if (result.error) throw new Error(BACKUP_TABLES[index] + ": " + result.error.message);
+        backup.tables[BACKUP_TABLES[index]] = result.data || [];
+      });
+      backup.counts = Object.fromEntries(
+        BACKUP_TABLES.map(table => [table, backup.tables[table].length])
+      );
+
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      link.href = url;
+      link.download = `kartikey-clinic-backup-${stamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setBackupMessage("Backup JSON डाउनलोड हो गया। इसे सुरक्षित स्थान पर रखें।");
+    } catch (err) {
+      setBackupMessage("Backup नहीं बन पाया: " + err.message);
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function importClinicBackup(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBackupBusy(true);
+    setBackupMessage("");
+    try {
+      await verifyClinicOwner();
+      if (file.size > 50 * 1024 * 1024) {
+        throw new Error("Backup फाइल 50 MB से बड़ी है।");
+      }
+      const backup = JSON.parse(await file.text());
+      if (backup?.format !== "kartikey-clinic-backup" || backup?.version !== 1 ||
+          !backup.tables || typeof backup.tables !== "object") {
+        throw new Error("यह Kartikey Clinic का मान्य Backup JSON नहीं है।");
+      }
+      for (const table of BACKUP_TABLES) {
+        if (!Array.isArray(backup.tables[table])) {
+          throw new Error("Backup में " + table + " की सूची नहीं मिली।");
+        }
+      }
+      const counts = BACKUP_TABLES.map(table =>
+        table + ": " + backup.tables[table].length
+      ).join("\\n");
+      const approved = window.confirm(
+        "RESTORE केवल खाली नए Clinic Database में किया जा सकता है। " +
+        "मौजूदा रिकॉर्ड overwrite या delete नहीं होंगे। यदि Database में पहले से डेटा है, Restore असफल होगा.\\n\\n" +
+        "Backup रिकॉर्ड:\\n" + counts + "\\n\\nक्या आप Restore जारी रखना चाहते हैं?"
+      );
+      if (!approved) return;
+
+      const { data, error } = await supabase.rpc("import_clinic_backup", {
+        p_data: backup.tables
+      });
+      if (error) throw error;
+      setBackupMessage(data?.message || "Backup Restore पूरा हुआ।");
+      await loadPatients();
+      await loadMonthlyCollection();
+    } catch (err) {
+      setBackupMessage("Restore नहीं हुआ: " + err.message);
+    } finally {
+      setBackupBusy(false);
+      if (backupInputRef.current) backupInputRef.current.value = "";
+    }
   }
 
   async function loadPatients() {
@@ -968,6 +1130,50 @@ const safe = value =>
 
         <button onClick={logout}>Logout</button>
       </header>
+
+      <section className="card">
+        <h2>Monthly Collection Report</h2>
+        <label htmlFor="report-month">Select Month</label>
+        <input
+          id="report-month"
+          type="month"
+          value={reportMonth}
+          onChange={e => setReportMonth(e.target.value)}
+          style={{ maxWidth: "240px" }}
+        />
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Collection Type</th><th>Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Clinic Visits</td><td>₹{monthlyCollection.clinic.toFixed(2)}</td></tr>
+              <tr><td>Home Visits</td><td>₹{monthlyCollection.home.toFixed(2)}</td></tr>
+              <tr><th>Total Collection</th><th>₹{monthlyCollection.total.toFixed(2)}</th></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>{reportLoading ? "Report लोड हो रही है..." : `कुल ${monthlyCollection.paymentCount} Payment Entries`}</p>
+        <button type="button" onClick={loadMonthlyCollection} disabled={reportLoading}>
+          Refresh Monthly Report
+        </button>
+      </section>
+
+      <section className="card">
+        <h2>Secure Data Backup / Restore</h2>
+        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी JSON फाइल में सुरक्षित होगी।</p>
+        <button type="button" onClick={exportClinicBackup} disabled={backupBusy}>
+          {backupBusy ? "Please wait..." : "Download Full Clinic Backup (JSON)"}
+        </button>
+        <hr />
+        <p><strong>Restore सुरक्षा:</strong> Restore केवल खाली नए Database में होगा। मौजूदा मरीज या भुगतान रिकॉर्ड को overwrite/delete नहीं किया जाएगा। पहले से डेटा होने पर Database Restore को रोक देगा।</p>
+        <input
+          ref={backupInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={importClinicBackup}
+          disabled={backupBusy}
+        />
+        {backupMessage && <p role="status">{backupMessage}</p>}
+      </section>
 
       {error && (
         <div className="card" style={{ color: "red" }}>
