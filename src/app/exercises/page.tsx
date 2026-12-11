@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { addExercise, setExercisePublished, uploadExerciseMedia } from "@/app/actions";
+import { addExercise, setExercisePublished } from "@/app/actions";
+import ExerciseMediaUploader from "./media-uploader";
 export default async function ExercisesPage(){
  const {supabase,user}=await requireUser();
  const {data:profile}=await supabase.from("user_profiles").select("role").eq("user_id",user.id).maybeSingle();
@@ -19,12 +20,7 @@ export default async function ExercisesPage(){
    {e.media_path?<p className="mb-2 text-xs text-emerald-700">Private media जुड़ा है</p>:<p className="mb-2 text-xs text-slate-500">अभी कोई media नहीं है</p>}
    {e.mediaUrl&&e.media_path&&/\.(mp4|webm)$/i.test(e.media_path)?<video className="mb-3 max-h-48 w-full rounded-lg" src={e.mediaUrl} controls playsInline controlsList="nodownload"/>:null}
    {e.mediaUrl&&e.media_path&&/\.(jpg|jpeg|png|webp)$/i.test(e.media_path)?<img className="mb-3 max-h-48 rounded-lg object-contain" src={e.mediaUrl} alt={e.title_hi}/>:null}
-   <form action={uploadExerciseMedia} className="space-y-2">
-     <input type="hidden" name="exercise_id" value={e.id}/>
-     <input name="media_file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required className="block w-full text-xs"/>
-     <button className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white">Upload / Replace Media</button>
-     <p className="text-[11px] text-slate-500">Image: 10 MB तक · Video: 100 MB तक · Private storage</p>
-   </form>
+   <ExerciseMediaUploader exerciseId={e.id}/>
  </div>}<div className="mt-3 flex items-center justify-between border-t pt-3"><span className={e.is_published?"text-xs font-semibold text-emerald-700":"text-xs text-slate-500"}>{e.is_published?"पोर्टल पर प्रकाशित":"ड्राफ्ट"}</span><form action={setExercisePublished}><input type="hidden" name="id" value={e.id}/><input type="hidden" name="is_published" value={e.is_published?"false":"true"}/><button className="rounded-lg border px-3 py-1.5 text-xs font-semibold">{e.is_published?"Unpublish":"Publish"}</button></form></div></article>)}</div>}</section></div>
  </div></main>;
 }
