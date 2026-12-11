@@ -406,6 +406,51 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_allocations: {
+        Row: {
+          allocation_type: string
+          amount: number
+          created_at: string
+          home_visit_id: number | null
+          id: number
+          notes: string | null
+          package_id: number | null
+          patient_id: number
+          payment_id: number
+          visit_id: number | null
+        }
+        Insert: {
+          allocation_type: string
+          amount: number
+          created_at?: string
+          home_visit_id?: number | null
+          id?: never
+          notes?: string | null
+          package_id?: number | null
+          patient_id: number
+          payment_id: number
+          visit_id?: number | null
+        }
+        Update: {
+          allocation_type?: string
+          amount?: number
+          created_at?: string
+          home_visit_id?: number | null
+          id?: never
+          notes?: string | null
+          package_id?: number | null
+          patient_id?: number
+          payment_id?: number
+          visit_id?: number | null
+        }
+        Relationships: [
+          { foreignKeyName: "payment_allocations_home_visit_id_fkey"; columns: ["home_visit_id"]; isOneToOne: false; referencedRelation: "home_visits"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_allocations_package_id_fkey"; columns: ["package_id"]; isOneToOne: false; referencedRelation: "packages"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_allocations_patient_id_fkey"; columns: ["patient_id"]; isOneToOne: false; referencedRelation: "patients"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_allocations_payment_id_fkey"; columns: ["payment_id"]; isOneToOne: false; referencedRelation: "payments"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_allocations_visit_id_fkey"; columns: ["visit_id"]; isOneToOne: false; referencedRelation: "visits"; referencedColumns: ["id"] }
+        ]
+      }
       payments: {
         Row: {
           amount: number
