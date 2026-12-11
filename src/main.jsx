@@ -384,6 +384,37 @@ const [billToText, setBillToText] = useState("");
     else setHomeVisits(data || []);
   }
 
+  async function recordHomeVisitPayment(visit) {
+    const rawAmount = window.prompt("कितनी Home Visit Payment प्राप्त हुई? (₹)");
+    if (rawAmount === null) return;
+    const amount = Number(rawAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      alert("कृपया सही Payment Amount दर्ज करें।");
+      return;
+    }
+    const method = window.prompt("Payment Method लिखें (Cash / UPI / Card / Bank Transfer)", "Cash");
+    if (method === null) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("payments").insert([{
+        patient_id: visit.patient_id,
+        home_visit_id: visit.id,
+        amount,
+        payment_method: method.trim() || "Cash",
+        payment_date: getLocalISODate(),
+        payment_category: "home_visit",
+        notes: "Home Visit collection"
+      }]);
+      if (error) throw error;
+      setMessage("Home Visit Payment सफलतापूर्वक दर्ज हुई।");
+      await loadMonthlyCollection();
+    } catch (err) {
+      setError("Home Visit Payment दर्ज नहीं हुई: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function addHomeVisit(event) {
     event.preventDefault();
     setError("");
@@ -1352,7 +1383,7 @@ const safe = value =>
         <h3>Recent Home Visits</h3>
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Date</th><th>Patient</th><th>Status</th><th>Fee</th></tr></thead>
+            <thead><tr><th>Date</th><th>Patient</th><th>Status</th><th>Fee</th><th>Action</th></tr></thead>
             <tbody>
               {homeVisits.map(visit => {
                 const patient = patients.find(item => item.id === visit.patient_id);
@@ -1360,17 +1391,17 @@ const safe = value =>
                   <td>{formatDisplayDate(visit.visit_date)}</td>
                   <td>{patient ? patient.full_name : "Patient #" + visit.patient_id}</td>
                   <td>{visit.status}</td>
-                  <td>₹{Number(visit.fee || 0).toFixed(2)}</td>
+                  <td>₹{Number(visit.fee || 0).toFixed(2)}</td>\n                  <td><button type="button" disabled={loading} onClick={() => recordHomeVisitPayment(visit)}>Add Payment</button></td>
                 </tr>;
               })}
-              {homeVisits.length === 0 && <tr><td colSpan="4">No Home Visits Recorded</td></tr>}
+              {homeVisits.length === 0 && <tr><td colSpan="5">No Home Visits Recorded</td></tr>}
             </tbody>
           </table>
         </div>
         <h2>Secure Data Backup / Restore</h2>
-        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी JSON फाइल में सुरक्षित होगी।</p>
+        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी JSON फाइल में सुरक्षित होगी। Login Profiles, OTP Tokens और Patient Portal Access Logs सुरक्षा कारणों से शामिल नहीं हैं।</p>
         <button type="button" onClick={exportClinicBackup} disabled={backupBusy}>
-          {backupBusy ? "Please wait..." : "Download Full Clinic Backup (JSON)"}
+          {backupBusy ? "Please wait..." : "Download Clinic Data Backup (JSON)"}
         </button>
         <hr />
         <p><strong>Restore सुरक्षा:</strong> Restore केवल खाली नए Database में होगा। मौजूदा मरीज या भुगतान रिकॉर्ड को overwrite/delete नहीं किया जाएगा। पहले से डेटा होने पर Database Restore को रोक देगा।</p>
