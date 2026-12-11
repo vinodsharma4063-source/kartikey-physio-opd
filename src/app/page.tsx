@@ -27,7 +27,7 @@ export default function HomePage() {
               <DoctorLogo />
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-100">Professional Physiotherapy Care</p>
-                <p className="mt-1 text-sm font-medium text-white/80">Dr. Vinod Sharma · BPT</p>
+                <p className="mt-1 text-sm font-medium text-white/80">Dr. Vinod Sharma · BPT/029</p>
               </div>
             </div>
             <span className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wide text-white/90">CLINIC MANAGEMENT & REHABILITATION</span>
@@ -45,7 +45,7 @@ export default function HomePage() {
               <div className="rounded-[2rem] border border-white/20 bg-white/10 p-7 text-center shadow-2xl backdrop-blur-sm">
                 <DoctorLogo />
                 <p className="mt-4 text-lg font-bold">Dr. Vinod Sharma</p>
-                <p className="mt-1 text-sm text-cyan-100">Physiotherapist · BPT</p>
+                <p className="mt-1 text-sm text-cyan-100">Physiotherapist · BPT/029</p>
                 <div className="mx-auto mt-4 h-px w-24 bg-white/30" />
                 <p className="mt-3 text-xs font-medium uppercase tracking-widest text-white/80">Care · Recovery · Mobility</p>
               </div>
@@ -70,7 +70,7 @@ export default function HomePage() {
               </div>
               <div className="flex gap-3">
                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span>
-                <div><h3 className="font-semibold text-slate-900">Professional Registration</h3><p className="mt-1 text-sm leading-6 text-slate-600">{clinic.registrationAuthority}</p><p className="text-sm text-slate-600">Registration No.: <span className="font-semibold text-slate-800">{clinic.registrationNumber}</span></p></div>
+                <div><h3 className="font-semibold text-slate-900">Professional Registration</h3><p className="mt-1 text-sm leading-6 text-slate-600">{clinic.registrationAuthority}</p><p className="text-sm text-slate-600">Registration No.: <strong className="font-extrabold text-slate-900">{clinic.registrationNumber}</strong></p></div>
               </div>
             </div>
           </section>
