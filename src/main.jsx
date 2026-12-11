@@ -841,7 +841,7 @@ const safe = value =>
   const balance = totalFee - totalPaid;
 
   function openWhatsAppPaymentReminder() {
-    const rawPhone = String(selectedPatient?.phone || "").replace(/\\D/g, "");
+    const rawPhone = String(selectedPatient?.phone || "").replace(/\D/g, "");
     let phone = rawPhone;
     if (phone.startsWith("0")) phone = phone.slice(1);
     if (phone.length === 10) phone = "91" + phone;
@@ -860,7 +860,7 @@ const safe = value =>
       "धन्यवाद।",
       "Dr. Vinod Sharma (Physiotherapist, BPT)",
       "Near Railway Station, Opposite to Nainital Bank, Lalkuan, Nainital, Uttarakhand"
-    ].join("\\n");
+    ].join("\n");
 
     const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
     window.open(url, "_blank", "noopener,noreferrer");
