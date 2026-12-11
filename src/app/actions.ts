@@ -190,6 +190,18 @@ export async function finalizeExerciseMediaUpload(exerciseId: number, path: stri
   revalidatePath("/exercises");
 }
  
+export async function revokePatientPortalAccess(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const patient_id = Number(text(form, "patient_id"));
+  const access_id = text(form, "access_id");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !/^[0-9a-f-]{36}$/i.test(access_id)) throw new Error("Invalid portal access.");
+  const { data: profile, error: profileError } = await supabase.from("user_profiles").select("role").eq("user_id", user.id).maybeSingle();
+  if (profileError || !["owner", "staff"].includes(profile?.role ?? "")) throw new Error("Portal revoke करने की अनुमति नहीं है।");
+  const { error } = await supabase.from("patient_portal_access").update({ revoked_at: new Date().toISOString() }).eq("id", access_id).eq("patient_id", patient_id).is("revoked_at", null);
+  if (error) throw new Error("Portal access revoke नहीं हुआ: " + error.message);
+  revalidatePath(`/patients/${patient_id}`);
+}
+
 export async function issuePatientPortalLink(form: FormData) {
   const { supabase, user } = await requireUser();
   const patient_id = Number(text(form, "patient_id"));
