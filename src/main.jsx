@@ -582,10 +582,7 @@ const safe = value =>
       <p>Absent: ${billVisits.filter(v =>
         v.attendance_status === "Absent"
       ).length}</p>
-      <p>Sunday / Weekly Holiday: ${billVisits.filter(v =>
-        v.attendance_status === "Sunday"
-      ).length}</p>
-      <p>Other Holidays: ${billVisits.filter(v =>
+      <p>Holidays: ${billVisits.filter(v =>
         v.attendance_status === "Holiday"
       ).length}</p>
       <p>Period Session Fees: ₹${money(billTotalFee)}</p>
@@ -1203,8 +1200,7 @@ const safe = value =>
             >
               <option value="Present">Present</option>
               <option value="Absent">Absent</option>
-<option value="Sunday">Sunday (Weekly Holiday)</option>
-<option value="Holiday">Other Holiday</option>
+              <option value="Holiday">Holiday (Sunday / Other)</option>
             </select>
 
             {visitForm.attendance_status === "Present" && (
