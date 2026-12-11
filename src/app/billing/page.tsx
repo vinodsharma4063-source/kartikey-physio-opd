@@ -2,12 +2,12 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 type Props={searchParams:Promise<{q?:string;page?:string}>};
 const PAGE_SIZE=50;
-const safeSearch=(value:string)=>value.trim().replace(/[^\\p{L}\\p{N}\\s+\\-]/gu,"").slice(0,80).trim();
+const safeSearch=(value:string)=>value.trim().replace(/[^\p{L}\p{N}\\s+\\-]/gu,"").slice(0,80).trim();
 export default async function BillingPage({searchParams}:Props){
  const {supabase}=await requireUser();
  const params=await searchParams;
  const q=safeSearch(params.q??"");
- const page=/^\\d+$/.test(params.page??"")?Math.max(1,Number(params.page)):1;
+ const page=/^\d+$/.test(params.page??"")?Math.max(1,Number(params.page)):1;
  let query=supabase.from("patients").select("id,patient_code,full_name,phone,diagnosis",{count:"exact"}).order("full_name");
  if(q) query=query.or(`full_name.ilike.%${q}%,patient_code.ilike.%${q}%,phone.ilike.%${q}%`);
  const {data,error,count}=await query.range((page-1)*PAGE_SIZE,page*PAGE_SIZE-1);
