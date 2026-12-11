@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { validateBackupSections } from "@/lib/backup-validation";
 
-const TABLES = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
-const PRIMARY_KEYS: Record<(typeof TABLES)[number], string> = { patients:"id", visits:"id", payments:"id", packages:"id", home_visits:"id", appointments:"id", exercise_library:"id", clinic_settings:"setting_key" };
+const TABLES = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings","payment_allocations","patient_exercise_assignments"] as const;
+const PRIMARY_KEYS: Record<(typeof TABLES)[number], string> = { patients:"id", visits:"id", payments:"id", packages:"id", home_visits:"id", appointments:"id", exercise_library:"id", clinic_settings:"setting_key", payment_allocations:"id", patient_exercise_assignments:"id" };
 const MAX_BYTES = 20 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
@@ -45,10 +45,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       valid: true, version: payload.version, exportedAt: payload.exportedAt ?? null,
       clinic: typeof payload.clinic === "string" ? payload.clinic : "Unknown clinic",
-      counts, duplicatePatientCodesInFile: duplicateInFile,
-      patientCodesAlreadyInClinic: existingCodes,
-      existingRecordCounts,
-      targetIsEmpty,
+      counts, duplicatePatientCodesInFile: duplicateInFile, patientCodesAlreadyInClinic: existingCodes,
+      existingRecordCounts, targetIsEmpty,
       importEnabled: targetIsEmpty && duplicateInFile.length === 0 && existingCodes.length === 0,
       message: targetIsEmpty ? "Backup validated. The clinic data tables are empty and ready for a protected import." : "Import is blocked because this clinic already contains records. Nothing will be overwritten."
     }, { headers: { "Cache-Control": "private, no-store" } });
