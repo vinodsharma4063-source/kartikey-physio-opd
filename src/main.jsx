@@ -10,6 +10,14 @@ const PHYSIOTHERAPIST = "Dr. Vinod Sharma (Physiotherapist, BPT)";
 const REGISTRATION_NUMBER = "BPT/029";
 const CLINIC_MOBILE = "9761230211";
 
+function getLocalISODate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 
 function sortAndNumberVisits(rows) {
   const sorted = [...(rows || [])].sort((a, b) => {
@@ -72,7 +80,7 @@ function App() {
 const [billFromText, setBillFromText] = useState("");
 const [billToText, setBillToText] = useState("");
   const [visitForm, setVisitForm] = useState({
-    visit_date: new Date().toLocaleDateString("en-CA"),
+    visit_date: getLocalISODate(),
     attendance_status: "Present",
     treatment: "",
     notes: "",
@@ -82,7 +90,7 @@ const [billToText, setBillToText] = useState("");
   const [paymentForm, setPaymentForm] = useState({
     amount: "",
     payment_method: "Cash",
-    payment_date: new Date().toLocaleDateString("en-CA"),
+    payment_date: getLocalISODate(),
     notes: ""
   });
 
@@ -326,7 +334,7 @@ const [billToText, setBillToText] = useState("");
       }
 
       setVisitForm({
-        visit_date: new Date().toLocaleDateString("en-CA"),
+        visit_date: getLocalISODate(),
         attendance_status: "Present",
         treatment: "",
         notes: "",
@@ -829,7 +837,7 @@ const safe = value =>
       setPaymentForm({
         amount: "",
         payment_method: "Cash",
-        payment_date: new Date().toLocaleDateString("en-CA"),
+        payment_date: getLocalISODate(),
         notes: ""
       });
 
