@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
+import { isIsoDate, isLocalDateTime } from "@/lib/validation";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const money = (value: string) => {
@@ -9,11 +10,7 @@ const money = (value: string) => {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-const isIsoDate = (value: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + "T00:00:00.000Z");
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-};
+
 
 export async function addPatient(form: FormData) {
   const { supabase } = await requireUser();
@@ -113,7 +110,7 @@ export async function addAppointment(form: FormData) {
   const { supabase, user } = await requireUser();
   const patient_name = text(form, "patient_name");
   const appointment_at = text(form, "appointment_at");
-  if (patient_name.length < 2 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(appointment_at)) throw new Error("Enter the patient name and appointment time.");
+  if (patient_name.length < 2 || !isLocalDateTime(appointment_at)) throw new Error("Enter a valid patient name and appointment date/time.");
   const { error } = await supabase.from("appointments").insert({
     patient_name, phone: text(form, "phone") || null,
     appointment_at: new Date(appointment_at + ":00+05:30").toISOString(),
