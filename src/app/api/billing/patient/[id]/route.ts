@@ -4,6 +4,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { PatientBill } from "@/lib/patient-bill";
 
+async function allRows<T>(query: { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> }) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await query.range(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
 const validDate = (value: string | null) => {
   if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
@@ -27,15 +37,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     visitsQuery = visitsQuery.gte("visit_date", from).lte("visit_date", to);
     paymentsQuery = paymentsQuery.gte("payment_date", from + "T00:00:00+05:30").lt("payment_date", new Date(new Date(to + "T00:00:00+05:30").getTime() + 86400000).toISOString());
   }
-  const [{ data: patient, error: patientError }, { data: visits, error: visitsError }, { data: payments, error: paymentsError }] = await Promise.all([
+  const [{ data: patient, error: patientError }, visits, payments] = await Promise.all([
     supabase.from("patients").select("patient_code,full_name,phone,address,diagnosis").eq("id", patientId).maybeSingle(),
-    visitsQuery,
-    paymentsQuery
+    allRows(visitsQuery),
+    allRows(paymentsQuery)
   ]);
   if (patientError || !patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
-  if (visitsError || paymentsError) return NextResponse.json({ error: "Could not load the complete billing history. Please try again." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   const period = from && to ? `${from} to ${to}` : undefined;
-  const document = React.createElement(PatientBill, { patient, visits: (visits ?? []).map((visit) => ({ ...visit, visit_date: visit.visit_date ?? "" })), payments: payments ?? [], period }) as unknown as React.ReactElement<DocumentProps>;
+  const document = React.createElement(PatientBill, { patient, visits: visits.map((visit) => ({ ...visit, visit_date: visit.visit_date ?? "" })), payments, period }) as unknown as React.ReactElement<DocumentProps>;
   const pdf = await renderToBuffer(document);
   return new Response(Buffer.from(pdf), {
     headers: {
