@@ -189,6 +189,34 @@ export async function finalizeExerciseMediaUpload(exerciseId: number, path: stri
   revalidatePath("/exercises");
 }
  
+export async function assignExerciseToPatient(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const patient_id = Number(text(form, "patient_id"));
+  const exercise_id = Number(text(form, "exercise_id"));
+  const patient_notes_hi = text(form, "patient_notes_hi").slice(0, 1000) || null;
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !Number.isSafeInteger(exercise_id) || exercise_id <= 0) throw new Error("मरीज और व्यायाम चुनें।");
+  const [{ data: patient }, { data: exercise }] = await Promise.all([
+    supabase.from("patients").select("id").eq("id", patient_id).maybeSingle(),
+    supabase.from("exercise_library").select("id,is_published").eq("id", exercise_id).maybeSingle()
+  ]);
+  if (!patient || !exercise || !exercise.is_published) throw new Error("मरीज या प्रकाशित व्यायाम उपलब्ध नहीं है।");
+  const { error } = await supabase.from("patient_exercise_assignments").upsert({
+    patient_id, exercise_id, assigned_by: user.id, is_active: true, patient_notes_hi
+  }, { onConflict: "patient_id,exercise_id" });
+  if (error) throw new Error("व्यायाम assign नहीं हुआ: " + error.message);
+  revalidatePath(`/patients/${patient_id}`);
+}
+
+export async function deactivatePatientExercise(form: FormData) {
+  const { supabase } = await requireUser();
+  const patient_id = Number(text(form, "patient_id"));
+  const assignment_id = Number(text(form, "assignment_id"));
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !Number.isSafeInteger(assignment_id) || assignment_id <= 0) throw new Error("Invalid assignment.");
+  const { error } = await supabase.from("patient_exercise_assignments").update({ is_active: false }).eq("id", assignment_id).eq("patient_id", patient_id);
+  if (error) throw new Error("Assignment update नहीं हुआ: " + error.message);
+  revalidatePath(`/patients/${patient_id}`);
+}
+
 export async function updatePatient(form: FormData) {
   const { supabase } = await requireUser();
   const id = Number(text(form, "patient_id"));
