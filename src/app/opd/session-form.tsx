@@ -5,7 +5,7 @@ import { addVisit } from "@/app/actions";
 import { treatmentSuggestions } from "@/lib/treatments";
 
 type Patient = { id:number; patient_code:string|null; full_name:string };
-type Package = { id:number; patient_id:number; package_name:string; total_sessions:number; completed_sessions:number; patients:{full_name?:string;patient_code?:string}|null };
+type Package = { id:number; patient_id:number; package_name:string; total_sessions:number; completed_sessions:number|null; patients:{full_name?:string;patient_code?:string}|null };
 
 export default function OpdSessionForm({patients,packages}:{patients:Patient[];packages:Package[]}){
  const [patientId,setPatientId]=useState("");
