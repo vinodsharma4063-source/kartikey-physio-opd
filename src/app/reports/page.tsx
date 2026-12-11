@@ -12,7 +12,7 @@ export default async function ReportsPage({searchParams}:Props){
  const safeMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(month)?month:currentIndiaMonth();
  const start=safeMonth+"-01";
  const end=new Date(Date.UTC(Number(safeMonth.slice(0,4)),Number(safeMonth.slice(5,7)),1)).toISOString().slice(0,10);
- let data:{amount:number|string;payment_category:string;payment_date:string}[]=[];
+ let data:{amount:number|string;payment_category:string;payment_date:string|null}[]=[];
  let error:{message:string}|null=null;
  try{data=await allRows(supabase.from("payments").select("amount,payment_category,payment_date").gte("payment_date",start+"T00:00:00+05:30").lt("payment_date",end+"T00:00:00+05:30").order("payment_date"));}catch(e){error={message:e instanceof Error?e.message:"Could not load payment report."};}
  const clinic=data.filter(p=>p.payment_category!=="home_visit").reduce((s,p)=>s+Number(p.amount),0);
