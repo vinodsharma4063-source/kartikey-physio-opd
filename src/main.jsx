@@ -273,6 +273,23 @@ const [billToText, setBillToText] = useState("");
     return rows;
   }
 
+  function bytesToBase64(bytes) {
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToBytes(value) {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  }
+
   async function exportClinicBackup() {
     setBackupBusy(true);
     setBackupMessage("");
@@ -296,7 +313,45 @@ const [billToText, setBillToText] = useState("");
         BACKUP_TABLES.map(table => [table, backup.tables[table].length])
       );
 
-      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      const passphrase = window.prompt(
+        "Backup Encrypt करने के लिए कम से कम 12 अक्षर का Password बनाएँ। इसे अलग सुरक्षित जगह लिखकर रखें।"
+      );
+      if (passphrase === null) return;
+      if (passphrase.length < 12) {
+        throw new Error("Backup Password कम से कम 12 अक्षर का होना चाहिए।");
+      }
+      if (!window.crypto?.subtle) {
+        throw new Error("इस Browser में Secure Encryption उपलब्ध नहीं है। HTTPS पर Chrome इस्तेमाल करें।");
+      }
+
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]
+      );
+      const key = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt"]
+      );
+      const ciphertext = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        new TextEncoder().encode(JSON.stringify(backup))
+      );
+      const encryptedBackup = {
+        format: "kartikey-clinic-encrypted-backup",
+        version: 1,
+        algorithm: "AES-256-GCM",
+        kdf: "PBKDF2-SHA-256",
+        iterations: 250000,
+        salt: bytesToBase64(salt),
+        iv: bytesToBase64(iv),
+        ciphertext: bytesToBase64(new Uint8Array(ciphertext))
+      };
+      const blob = new Blob([JSON.stringify(encryptedBackup, null, 2)], {
         type: "application/json"
       });
       if (blob.size > 50 * 1024 * 1024) {
@@ -329,10 +384,55 @@ const [billToText, setBillToText] = useState("");
       if (file.size > 50 * 1024 * 1024) {
         throw new Error("Backup फाइल 50 MB से बड़ी है।");
       }
-      const backup = JSON.parse(await file.text());
-      if (backup?.format !== "kartikey-clinic-backup" || backup?.version !== 1 ||
-          !backup.tables || typeof backup.tables !== "object") {
+      const fileData = JSON.parse(await file.text());
+      let backup;
+      if (fileData?.format === "kartikey-clinic-encrypted-backup" && fileData?.version === 1) {
+        if (fileData.algorithm !== "AES-256-GCM" || fileData.kdf !== "PBKDF2-SHA-256") {
+          throw new Error("Backup Encryption Format पहचाना नहीं गया।");
+        }
+        const iterations = Number(fileData.iterations);
+        if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) {
+          throw new Error("Backup Encryption Settings मान्य नहीं हैं।");
+        }
+        const passphrase = window.prompt("इस Backup को खोलने के लिए Encryption Password दर्ज करें।");
+        if (passphrase === null) return;
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]
+        );
+        const key = await crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: base64ToBytes(fileData.salt),
+            iterations,
+            hash: "SHA-256"
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"]
+        );
+        try {
+          const plaintext = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: base64ToBytes(fileData.iv) },
+            key,
+            base64ToBytes(fileData.ciphertext)
+          );
+          backup = JSON.parse(new TextDecoder().decode(plaintext));
+        } catch {
+          throw new Error("Password गलत है या Backup फाइल खराब है।");
+        }
+      } else if (fileData?.format === "kartikey-clinic-backup" && fileData?.version === 1) {
+        const acceptPlain = window.confirm(
+          "यह पुराना Backup बिना Encryption के है और इसमें मरीजों की निजी जानकारी हो सकती है। क्या आप इसे Restore करना चाहते हैं?"
+        );
+        if (!acceptPlain) return;
+        backup = fileData;
+      } else {
         throw new Error("यह Kartikey Clinic का मान्य Backup JSON नहीं है।");
+      }
+
+      if (!backup.tables || typeof backup.tables !== "object") {
+        throw new Error("Backup में Table Data नहीं मिला।");
       }
       for (const table of BACKUP_TABLES) {
         if (!Array.isArray(backup.tables[table])) {
@@ -1400,12 +1500,12 @@ const safe = value =>
           </table>
         </div>
         <h2>Secure Data Backup / Restore</h2>
-        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी JSON फाइल में सुरक्षित होगी। Login Profiles, OTP Tokens और Patient Portal Access Logs सुरक्षा कारणों से शामिल नहीं हैं।</p>
+        <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी AES-256 Encryption के साथ JSON फाइल में सुरक्षित होगी। Login Profiles, OTP Tokens और Patient Portal Access Logs सुरक्षा कारणों से शामिल नहीं हैं।</p>
         <button type="button" onClick={exportClinicBackup} disabled={backupBusy}>
           {backupBusy ? "Please wait..." : "Download Clinic Data Backup (JSON)"}
         </button>
         <hr />
-        <p><strong>Restore सुरक्षा:</strong> Restore केवल खाली नए Database में होगा। मौजूदा मरीज या भुगतान रिकॉर्ड को overwrite/delete नहीं किया जाएगा। पहले से डेटा होने पर Database Restore को रोक देगा।</p>
+        <p><strong>महत्वपूर्ण:</strong> Encryption Password के बिना Backup Restore नहीं हो सकता। Password को Backup फाइल से अलग सुरक्षित रखें।</p>\n        <p><strong>Restore सुरक्षा:</strong> Restore केवल खाली नए Database में होगा। मौजूदा मरीज या भुगतान रिकॉर्ड को overwrite/delete नहीं किया जाएगा। पहले से डेटा होने पर Database Restore को रोक देगा।</p>
         <input
           ref={backupInputRef}
           type="file"
