@@ -4,7 +4,7 @@ import { addPatient } from "@/app/actions";
 
 type Props = { searchParams: Promise<{ q?: string; page?: string }> };
 const PAGE_SIZE = 50;
-const safeSearch = (value: string) => value.trim().replace(/[^\p{L}\p{N}\\s+\\-]/gu, "").slice(0, 80).trim();
+const safeSearch = (value: string) => value.trim().replace(/[^\p{L}\p{N}\s+\-]/gu, "").slice(0, 80).trim();
 
 export default async function PatientsPage({ searchParams }: Props) {
   const { supabase } = await requireUser();
