@@ -365,7 +365,7 @@ const [billToText, setBillToText] = useState("");
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       setBackupMessage("Backup JSON डाउनलोड हो गया। इसे सुरक्षित स्थान पर रखें।");
     } catch (err) {
       setBackupMessage("Backup नहीं बन पाया: " + err.message);
@@ -1505,7 +1505,8 @@ const safe = value =>
           {backupBusy ? "Please wait..." : "Download Clinic Data Backup (JSON)"}
         </button>
         <hr />
-        <p><strong>महत्वपूर्ण:</strong> Encryption Password के बिना Backup Restore नहीं हो सकता। Password को Backup फाइल से अलग सुरक्षित रखें।</p>\n        <p><strong>Restore सुरक्षा:</strong> Restore केवल खाली नए Database में होगा। मौजूदा मरीज या भुगतान रिकॉर्ड को overwrite/delete नहीं किया जाएगा। पहले से डेटा होने पर Database Restore को रोक देगा।</p>
+        <p><strong>महत्वपूर्ण:</strong> Encryption Password के बिना Backup Restore नहीं हो सकता। Password को Backup फाइल से अलग सुरक्षित रखें।</p>
+        <p><strong>Restore सुरक्षा:</strong> Restore केवल खाली नए Database में होगा। मौजूदा मरीज या भुगतान रिकॉर्ड को overwrite/delete नहीं किया जाएगा। पहले से डेटा होने पर Database Restore को रोक देगा।</p>
         <input
           ref={backupInputRef}
           type="file"
