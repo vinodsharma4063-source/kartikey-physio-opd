@@ -21,10 +21,13 @@ test("health endpoint responds", async ({ request }) => {
 test("clinic staff login form is readable and usable", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Clinic Staff Login" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Account email")).toBeVisible();
+  await expect(page.getByLabel("Email for password reset")).toBeVisible();
+  await expect(page.getByLabel("Account email")).toHaveValue("");
+  await expect(page.getByLabel("Email for password reset")).toHaveValue("");
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign In Securely" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Forgot Password? Send Reset Email" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send Password Reset Email" })).toBeVisible();
   await expect(page.getByText("For authorized clinic staff only.", { exact: false })).toBeVisible();
 });
 
