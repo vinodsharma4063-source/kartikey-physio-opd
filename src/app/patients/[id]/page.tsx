@@ -2,29 +2,53 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { updatePatient } from "@/app/actions";
-import { calculateBalance } from "@/lib/billing";
+import { calculateAccountLedger } from "@/lib/billing";
 type Props = { params: Promise<{ id: string }> };
+
+async function allRows<T>(query: { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> }) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await query.range(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
 export default async function PatientDetailPage({ params }: Props) {
   const { supabase } = await requireUser();
   const { id } = await params;
-  if (!/^\d+$/.test(id)) notFound();
+  if (!/^\\d+$/.test(id)) notFound();
   const patientId = Number(id);
-  const [{ data: patient, error }, { data: visits }, { data: payments }] = await Promise.all([
+  const [{ data: patient, error }, visits, payments, packages, homeVisits, allocations] = await Promise.all([
     supabase.from("patients").select("*").eq("id", patientId).maybeSingle(),
-    supabase.from("visits").select("*").eq("patient_id", patientId).order("visit_date", { ascending: true }).order("id", { ascending: true }),
-    supabase.from("payments").select("*").eq("patient_id", patientId).order("payment_date", { ascending: false })
+    allRows(supabase.from("visits").select("*").eq("patient_id", patientId).order("visit_date").order("id")),
+    allRows(supabase.from("payments").select("*").eq("patient_id", patientId).order("payment_date", { ascending: false })),
+    allRows(supabase.from("packages").select("id,package_name,total_sessions,completed_sessions,package_amount,start_date").eq("patient_id", patientId).order("start_date")),
+    allRows(supabase.from("home_visits").select("id,visit_date,status,fee,treatment").eq("patient_id", patientId).order("visit_date")),
+    allRows(supabase.from("payment_allocations").select("amount").eq("patient_id", patientId))
   ]);
   if (error || !patient) notFound();
-  const fees = (visits ?? []).reduce((sum, v) => sum + Number(v.fee ?? 0), 0);
-  const paid = (payments ?? []).filter(p => p.payment_category !== "home_visit").reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
-  const balance = calculateBalance(fees, paid);
+
+  const opdFees = visits.filter(v => !v.package_id).reduce((sum, v) => sum + Number(v.fee ?? 0), 0);
+  const packageFees = packages.reduce((sum, p) => sum + Number(p.package_amount ?? 0), 0);
+  const homeVisitFees = homeVisits.filter(v => v.status === "Completed").reduce((sum, v) => sum + Number(v.fee ?? 0), 0);
+  const allocatedPayments = allocations.reduce((sum, a) => sum + Number(a.amount ?? 0), 0);
+  const totalPayments = payments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+  const unallocatedPayments = Math.max(totalPayments - allocatedPayments, 0);
+  const ledger = calculateAccountLedger({ opdFees, packageFees, homeVisitFees, allocatedPayments, unallocatedPayments });
+
   return <main className="min-h-screen p-5 sm:p-8"><div className="mx-auto max-w-5xl">
     <Link href="/patients" className="text-sm font-semibold text-blue-700">← Patient List</Link>
     <section className="mt-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <p className="text-sm font-semibold text-teal-700">{patient.patient_code ?? "Patient"}</p><h1 className="mt-1 text-2xl font-bold">{patient.full_name}</h1>
       <p className="mt-2 text-sm text-slate-600">{patient.phone ?? "No phone number"} · {patient.age ?? "—"} · {patient.gender ?? "—"}</p>
       <p className="mt-2 text-sm">Diagnosis: {patient.diagnosis ?? "—"}</p><p className="mt-1 text-sm">Address: {patient.address ?? "—"}</p><p className="mt-1 text-sm">Medical History: {patient.medical_history ?? "—"}</p>
-      <div className="mt-5 grid grid-cols-3 gap-2"><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Session Fees</span><b className="block">₹{fees.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Paid (Clinic)</span><b className="block">₹{paid.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Balance Due</span><b className="block">₹{balance.balanceDue.toFixed(2)}</b>{balance.advanceCredit>0&&<span className="mt-1 block text-xs text-emerald-700">Advance ₹{balance.advanceCredit.toFixed(2)}</span>}</div></div>
+      <h2 className="mt-6 font-bold">Patient Account Ledger</h2>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {[[ "OPD Fees", ledger.opdFees ],[ "Package Charges", ledger.packageFees ],[ "Home Visit Charges", ledger.homeVisitFees ],[ "Total Charges", ledger.totalCharges ],[ "Allocated Payments", ledger.allocatedPayments ],[ "Unallocated / Advance", ledger.unallocatedPayments ],[ "Total Received", ledger.totalPaid ],[ "Balance Due", ledger.balanceDue ]].map(([label,value])=><div key={String(label)} className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">{label}</span><b className="block">₹{Number(value).toFixed(2)}</b></div>)}
+      </div>
+      {ledger.advanceCredit > 0 && <p className="mt-3 text-sm font-medium text-emerald-700">Advance Credit: ₹{ledger.advanceCredit.toFixed(2)}</p>}
       <details className="mt-5 rounded-xl border border-slate-200 p-4">
         <summary className="cursor-pointer font-semibold text-blue-700">Edit Patient Details</summary>
         <form action={updatePatient} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -47,8 +71,10 @@ export default async function PatientDetailPage({ params }: Props) {
       </form>
     </section>
     <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><div className="flex items-center justify-between"><h2 className="font-bold">Session History</h2><Link href="/opd" className="text-sm text-blue-700">Add Session</Link></div>
-      <div className="mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-slate-500"><th className="p-2">Date</th><th className="p-2">Session</th><th className="p-2">Attendance</th><th className="p-2">Treatment</th><th className="p-2">Fee</th></tr></thead><tbody>{(visits ?? []).map(v=><tr key={v.id} className="border-b"><td className="p-2">{v.visit_date}</td><td className="p-2">{v.session_number ?? "—"}</td><td className="p-2">{v.attendance_status}</td><td className="p-2">{v.treatment ?? "—"}</td><td className="p-2">₹{Number(v.fee ?? 0).toFixed(2)}</td></tr>)}</tbody></table>{!visits?.length && <p className="py-5 text-center text-slate-500">No session records yet.</p>}</div>
+      <div className="mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-slate-500"><th className="p-2">Date</th><th className="p-2">Session</th><th className="p-2">Attendance</th><th className="p-2">Treatment</th><th className="p-2">Fee</th></tr></thead><tbody>{visits.map(v=><tr key={v.id} className="border-b"><td className="p-2">{v.visit_date}</td><td className="p-2">{v.session_number ?? "—"}</td><td className="p-2">{v.attendance_status}</td><td className="p-2">{v.treatment ?? "—"}</td><td className="p-2">₹{Number(v.fee ?? 0).toFixed(2)}</td></tr>)}</tbody></table>{!visits.length && <p className="py-5 text-center text-slate-500">No session records yet.</p>}</div>
     </section>
-    <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">Payment History</h2><div className="mt-3 divide-y">{(payments??[]).map(p=><div key={p.id} className="flex justify-between gap-3 py-2 text-sm"><span>{p.payment_date?new Date(p.payment_date).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}):"—"} · {p.payment_method}</span><b>₹{Number(p.amount).toFixed(2)}</b></div>)}</div></section>
+    <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">Package History</h2><div className="mt-3 divide-y">{packages.map(p=><div key={p.id} className="flex justify-between gap-3 py-2 text-sm"><span>{p.package_name} · {p.completed_sessions??0}/{p.total_sessions} sessions</span><b>₹{Number(p.package_amount).toFixed(2)}</b></div>)}</div></section>
+    <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">Home Visit History</h2><div className="mt-3 divide-y">{homeVisits.map(v=><div key={v.id} className="flex justify-between gap-3 py-2 text-sm"><span>{v.visit_date} · {v.status} · {v.treatment??"—"}</span><b>₹{Number(v.fee).toFixed(2)}</b></div>)}</div></section>
+    <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">Payment History</h2><div className="mt-3 divide-y">{payments.map(p=><div key={p.id} className="flex justify-between gap-3 py-2 text-sm"><span>{p.payment_date?new Date(p.payment_date).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}):"—"} · {p.payment_method} · {p.payment_category==="home_visit"?"Home Visit":"Clinic"}</span><b>₹{Number(p.amount).toFixed(2)}</b></div>)}</div></section>
   </div></main>;
 }
