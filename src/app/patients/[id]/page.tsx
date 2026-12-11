@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { updatePatient } from "@/app/actions";
+import { calculateBalance } from "@/lib/billing";
 type Props = { params: Promise<{ id: string }> };
 export default async function PatientDetailPage({ params }: Props) {
   const { supabase } = await requireUser();
@@ -16,13 +17,14 @@ export default async function PatientDetailPage({ params }: Props) {
   if (error || !patient) notFound();
   const fees = (visits ?? []).reduce((sum, v) => sum + Number(v.fee ?? 0), 0);
   const paid = (payments ?? []).filter(p => p.payment_category !== "home_visit").reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+  const balance = calculateBalance(fees, paid);
   return <main className="min-h-screen p-5 sm:p-8"><div className="mx-auto max-w-5xl">
     <Link href="/patients" className="text-sm font-semibold text-blue-700">← Patient List</Link>
     <section className="mt-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <p className="text-sm font-semibold text-teal-700">{patient.patient_code ?? "Patient"}</p><h1 className="mt-1 text-2xl font-bold">{patient.full_name}</h1>
       <p className="mt-2 text-sm text-slate-600">{patient.phone ?? "No phone number"} · {patient.age ?? "—"} · {patient.gender ?? "—"}</p>
       <p className="mt-2 text-sm">Diagnosis: {patient.diagnosis ?? "—"}</p><p className="mt-1 text-sm">Address: {patient.address ?? "—"}</p><p className="mt-1 text-sm">Medical History: {patient.medical_history ?? "—"}</p>
-      <div className="mt-5 grid grid-cols-3 gap-2"><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Session Fees</span><b className="block">₹{fees.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Paid (Clinic)</span><b className="block">₹{paid.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Balance Due</span><b className="block">₹{(fees-paid).toFixed(2)}</b></div></div>
+      <div className="mt-5 grid grid-cols-3 gap-2"><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Session Fees</span><b className="block">₹{fees.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Paid (Clinic)</span><b className="block">₹{paid.toFixed(2)}</b></div><div className="rounded-xl bg-slate-50 p-3"><span className="text-xs text-slate-500">Balance Due</span><b className="block">₹{balance.balanceDue.toFixed(2)}</b>{balance.advanceCredit>0&&<span className="mt-1 block text-xs text-emerald-700">Advance ₹{balance.advanceCredit.toFixed(2)}</span>}</div></div>
       <details className="mt-5 rounded-xl border border-slate-200 p-4">
         <summary className="cursor-pointer font-semibold text-blue-700">Edit Patient Details</summary>
         <form action={updatePatient} className="mt-4 grid gap-3 sm:grid-cols-2">
