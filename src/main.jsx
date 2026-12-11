@@ -105,6 +105,34 @@ const [billToText, setBillToText] = useState("");
     clinic: 0, home: 0, total: 0, paymentCount: 0
   });
   const [reportLoading, setReportLoading] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(err =>
+        console.error("Service worker registration failed:", err)
+      );
+    }
+    const handleInstallPrompt = event => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const handleInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+    if (window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true) {
+      setIsInstalled(true);
+    }
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -127,6 +155,16 @@ const [billToText, setBillToText] = useState("");
   useEffect(() => {
     if (session && reportMonth) loadMonthlyCollection();
   }, [session, reportMonth]);
+
+  async function installApp() {
+    if (!installPrompt) {
+      alert("Chrome में ऊपर ⋮ मेनू खोलें और Install app या Add to Home screen चुनें।");
+      return;
+    }
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice?.outcome === "accepted") setInstallPrompt(null);
+  }
 
   async function login(e) {
     e.preventDefault();
@@ -1128,6 +1166,11 @@ const safe = value =>
           </p>
         </div>
 
+        {!isInstalled && (
+          <button type="button" onClick={installApp}>
+            {installPrompt ? "Install App" : "Install / Add to Home Screen"}
+          </button>
+        )}
         <button onClick={logout}>Logout</button>
       </header>
 
