@@ -59,18 +59,36 @@ export async function addPayment(form: FormData) {
   const payment_category = text(form, "payment_category");
   const homeVisitText = text(form, "home_visit_id");
   const home_visit_id = homeVisitText ? Number(homeVisitText) : null;
+  const visitText = text(form, "visit_id");
+  const visit_id = visitText ? Number(visitText) : null;
+  const packageText = text(form, "package_id");
+  const package_id = packageText ? Number(packageText) : null;
   if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !isIsoDate(payment_date)) throw new Error("Enter valid payment details.");
   if (!["clinic", "home_visit"].includes(payment_category)) throw new Error("Select a payment category.");
   if (payment_category === "home_visit") {
     if (home_visit_id === null || !Number.isSafeInteger(home_visit_id) || home_visit_id <= 0) throw new Error("Select the relevant home visit for a home-visit payment.");
     const { data: linkedVisit, error: visitError } = await supabase.from("home_visits").select("id").eq("id", home_visit_id).eq("patient_id", patient_id).maybeSingle();
     if (visitError || !linkedVisit) throw new Error("The selected home visit does not belong to this patient.");
-  } else if (home_visit_id !== null) {
-    throw new Error("A home visit cannot be linked to a clinic payment.");
+    if (visit_id !== null || package_id !== null) throw new Error("A home-visit payment cannot be linked to an OPD session or package.");
+  } else {
+    if (home_visit_id !== null) throw new Error("A home visit cannot be linked to a clinic payment.");
+    if (visit_id !== null && package_id !== null) throw new Error("Link a clinic payment to either one OPD session or one package, not both.");
+    if (visit_id !== null) {
+      if (!Number.isSafeInteger(visit_id) || visit_id <= 0) throw new Error("Select a valid OPD session.");
+      const { data: linkedSession, error: sessionError } = await supabase.from("visits").select("id").eq("id", visit_id).eq("patient_id", patient_id).maybeSingle();
+      if (sessionError || !linkedSession) throw new Error("The selected OPD session does not belong to this patient.");
+    }
+    if (package_id !== null) {
+      if (!Number.isSafeInteger(package_id) || package_id <= 0) throw new Error("Select a valid package.");
+      const { data: linkedPackage, error: packageError } = await supabase.from("packages").select("id").eq("id", package_id).eq("patient_id", patient_id).maybeSingle();
+      if (packageError || !linkedPackage) throw new Error("The selected package does not belong to this patient.");
+    }
   }
   const { error } = await supabase.from("payments").insert({
     patient_id, amount, payment_date: new Date(payment_date + "T12:00:00+05:30").toISOString(),
     payment_method: text(form, "payment_method") || "Cash", payment_category, home_visit_id,
+    visit_id: payment_category === "clinic" ? visit_id : null,
+    package_id: payment_category === "clinic" ? package_id : null,
     notes: text(form, "notes") || null
   });
   if (error) throw new Error("Payment could not be saved: " + error.message);
