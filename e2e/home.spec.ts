@@ -25,7 +25,7 @@ test("clinic staff login form is readable and usable", async ({ page }) => {
   await expect(page.getByLabel("Email for password reset")).toBeVisible();
   await expect(page.getByLabel("Account email")).toHaveValue("");
   await expect(page.getByLabel("Email for password reset")).toHaveValue("");
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign In Securely" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send Password Reset Email" })).toBeVisible();
   await expect(page.getByText("For authorized clinic staff only.", { exact: false })).toBeVisible();
