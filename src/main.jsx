@@ -840,6 +840,31 @@ const safe = value =>
 
   const balance = totalFee - totalPaid;
 
+  function openWhatsAppPaymentReminder() {
+    const rawPhone = String(selectedPatient?.phone || "").replace(/\\D/g, "");
+    let phone = rawPhone;
+    if (phone.startsWith("0")) phone = phone.slice(1);
+    if (phone.length === 10) phone = "91" + phone;
+    if (!phone || phone.length < 11 || phone.length > 15) {
+      alert("इस मरीज का सही मोबाइल नंबर दर्ज नहीं है। पहले Patient Details में नंबर अपडेट करें।");
+      return;
+    }
+
+    const message = [
+      "नमस्ते " + (selectedPatient.full_name || "जी") + " जी,",
+      "यह संदेश Kartikey Physiotherapy & Rehabilitation Clinic, Lalkuan की ओर से है।",
+      "आपके Physiotherapy Sessions का कुल शुल्क: ₹" + totalFee.toFixed(2),
+      "अब तक जमा राशि: ₹" + totalPaid.toFixed(2),
+      "शेष राशि: ₹" + balance.toFixed(2),
+      "कृपया सुविधा अनुसार भुगतान करें। किसी जानकारी के लिए क्लिनिक से संपर्क करें।",
+      "धन्यवाद।",
+      "Dr. Vinod Sharma (Physiotherapist, BPT)",
+      "Near Railway Station, Opposite to Nainital Bank, Lalkuan, Nainital, Uttarakhand"
+    ].join("\\n");
+
+    const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
   const nextSessionNumber =
   visits.filter(v =>
@@ -1118,6 +1143,12 @@ const safe = value =>
             <strong>Medical History:</strong>{" "}
             {selectedPatient.medical_history || "—"}
           </p>
+
+          {balance > 0 && selectedPatient.phone && (
+            <button type="button" onClick={openWhatsAppPaymentReminder}>
+              WhatsApp Payment Reminder
+            </button>
+          )}
 
           <hr />
 
