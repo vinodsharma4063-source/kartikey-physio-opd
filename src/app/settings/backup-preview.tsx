@@ -12,7 +12,7 @@ type Preview = {
 
 const labels: Record<string,string> = {
   patients:"Patients", visits:"OPD Sessions", payments:"Payments", packages:"Packages",
-  home_visits:"Home Visits", appointments:"Appointments", exercise_library:"Exercises", clinic_settings:"Clinic Settings"
+  home_visits:"Home Visits", appointments:"Appointments", exercise_library:"Exercises", clinic_settings:"Clinic Settings", payment_allocations:"Payment Allocations", patient_exercise_assignments:"Patient Exercise Plans"
 };
 
 export default function BackupPreview() {
@@ -83,7 +83,7 @@ export default function BackupPreview() {
         <label className="flex items-start gap-2 text-sm text-amber-950"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-1"/><span>I confirm that this is the correct backup and I want to import all its clinic records into this empty database. I understand the import cannot be undone.</span></label>
         <button type="button" disabled={!confirmed||importing} onClick={importBackup} className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{importing?"Importing backup…":"Confirm & Import Backup"}</button>
       </div>}
-      <p className="mt-3 text-xs text-slate-500">Import runs as one database transaction. If any linked patient, session, payment or other record fails validation, the entire import is rolled back. Login accounts and actual image/video files are not included in this JSON backup; imported ownership fields are assigned to the current clinic owner. Exercise media must be backed up separately from Supabase Storage.</p>
+      <p className="mt-3 text-xs text-slate-500">Import runs as one database transaction. If any linked patient, session, payment or other record fails validation, the entire import is rolled back. Login accounts and actual image/video files are not included in this JSON backup; imported ownership fields are assigned to the current clinic owner. Payment allocations and patient exercise assignments are included when present. Exercise media must be backed up separately from Supabase Storage.</p>
     </div>}
   </div>;
 }
