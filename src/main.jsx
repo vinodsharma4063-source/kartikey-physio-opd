@@ -249,13 +249,29 @@ const [billToText, setBillToText] = useState("");
     return authData.user;
   }
 
+  async function readAllBackupRows(table) {
+    const orderColumn = table === "clinic_settings" ? "setting_key" : "id";
+    const rows = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await supabase
+        .from(table)
+        .select("*")
+        .order(orderColumn, { ascending: true })
+        .range(offset, offset + 999);
+      if (error) throw new Error(table + ": " + error.message);
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    return rows;
+  }
+
   async function exportClinicBackup() {
     setBackupBusy(true);
     setBackupMessage("");
     try {
       const user = await verifyClinicOwner();
       const results = await Promise.all(BACKUP_TABLES.map(table =>
-        supabase.from(table).select("*")
+        readAllBackupRows(table)
       ));
       const backup = {
         format: "kartikey-clinic-backup",
@@ -265,9 +281,8 @@ const [billToText, setBillToText] = useState("");
         created_by: user.email || user.id,
         tables: {}
       };
-      results.forEach((result, index) => {
-        if (result.error) throw new Error(BACKUP_TABLES[index] + ": " + result.error.message);
-        backup.tables[BACKUP_TABLES[index]] = result.data || [];
+      results.forEach((rows, index) => {
+        backup.tables[BACKUP_TABLES[index]] = rows || [];
       });
       backup.counts = Object.fromEntries(
         BACKUP_TABLES.map(table => [table, backup.tables[table].length])
@@ -276,6 +291,9 @@ const [billToText, setBillToText] = useState("");
       const blob = new Blob([JSON.stringify(backup, null, 2)], {
         type: "application/json"
       });
+      if (blob.size > 50 * 1024 * 1024) {
+        throw new Error("Backup 50 MB से बड़ा है। इसे छोटे हिस्सों में Export करने की सुविधा अभी उपलब्ध नहीं है।");
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -315,11 +333,11 @@ const [billToText, setBillToText] = useState("");
       }
       const counts = BACKUP_TABLES.map(table =>
         table + ": " + backup.tables[table].length
-      ).join("\\n");
+      ).join("\n");
       const approved = window.confirm(
         "RESTORE केवल खाली नए Clinic Database में किया जा सकता है। " +
-        "मौजूदा रिकॉर्ड overwrite या delete नहीं होंगे। यदि Database में पहले से डेटा है, Restore असफल होगा.\\n\\n" +
-        "Backup रिकॉर्ड:\\n" + counts + "\\n\\nक्या आप Restore जारी रखना चाहते हैं?"
+        "मौजूदा रिकॉर्ड overwrite या delete नहीं होंगे। यदि Database में पहले से डेटा है, Restore असफल होगा.\n\n" +
+        "Backup रिकॉर्ड:\n" + counts + "\n\nक्या आप Restore जारी रखना चाहते हैं?"
       );
       if (!approved) return;
 
