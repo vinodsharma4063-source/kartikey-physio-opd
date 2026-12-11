@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 type Props={searchParams:Promise<{q?:string;page?:string}>};
 const PAGE_SIZE=50;
-const safeSearch=(value:string)=>value.trim().replace(/[^\p{L}\p{N}\\s+\\-]/gu,"").slice(0,80).trim();
+const safeSearch=(value:string)=>value.trim().replace(/[^\p{L}\p{N}\s+\-]/gu,"").slice(0,80).trim();
 export default async function BillingPage({searchParams}:Props){
  const {supabase}=await requireUser();
  const params=await searchParams;
