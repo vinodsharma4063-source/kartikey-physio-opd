@@ -2,8 +2,8 @@ export const clinic = {
   name: "Kartikey Physiotherapy & Rehabilitation Clinic",
   hindiName: "कार्तिकेय फिजियोथेरेपी एंड रिहैबिलिटेशन क्लिनिक",
   address: "Near Railway Station, Opposite to Nainital Bank, Lalkuan, District Nainital (Uttarakhand) – 262402",
-  physiotherapist: "Dr. Vinod Sharma (Physiotherapist, BPT)",
-  qualification: "Bachelor of Physiotherapy (BPT)",
+  physiotherapist: "Dr. Vinod Sharma (Physiotherapist, BPT/029)",
+  qualification: "Bachelor of Physiotherapy",
   registrationAuthority: "Uttarakhand Paramedical Council, Dehradun",
   registrationNumber: "BPT/029",
   mobile: "9761230211"
