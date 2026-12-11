@@ -1,0 +1,133 @@
+-- Safe, atomic restore for version-1 clinic backups.
+-- Imports only into a completely empty clinic data store; never overwrites existing rows.
+create or replace function public.import_clinic_backup(p_data jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_table text;
+  v_result jsonb;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.user_profiles
+     where user_id = v_user_id and role = 'owner'
+  ) then
+    raise exception 'Only the authenticated clinic owner can import a backup.';
+  end if;
+
+  if p_data is null or jsonb_typeof(p_data) <> 'object' then
+    raise exception 'Backup data must be a JSON object.';
+  end if;
+
+  foreach v_table in array array[
+    'patients','packages','visits','home_visits',
+    'appointments','exercise_library','payments','clinic_settings'
+  ] loop
+    if p_data ? v_table and jsonb_typeof(p_data->v_table) <> 'array' then
+      raise exception 'Backup section % must be an array.', v_table;
+    end if;
+  end loop;
+
+  if exists(select 1 from public.patients)
+     or exists(select 1 from public.visits)
+     or exists(select 1 from public.payments)
+     or exists(select 1 from public.packages)
+     or exists(select 1 from public.home_visits)
+     or exists(select 1 from public.appointments)
+     or exists(select 1 from public.exercise_library)
+     or exists(select 1 from public.clinic_settings) then
+    raise exception 'Import is allowed only when all clinic data tables are empty. No records were changed.';
+  end if;
+
+  insert into public.patients (id, patient_code, full_name, phone, age, gender, address, diagnosis, medical_history, created_at)
+  overriding system value
+  select x.id, x.patient_code, x.full_name, x.phone, x.age, x.gender, x.address, x.diagnosis, x.medical_history, x.created_at
+  from jsonb_to_recordset(coalesce(p_data->'patients','[]'::jsonb)) as x(
+    id bigint, patient_code text, full_name text, phone text, age integer, gender text,
+    address text, diagnosis text, medical_history text, created_at timestamptz
+  );
+
+  insert into public.packages (id, patient_id, package_name, total_sessions, completed_sessions, package_amount, start_date, created_at)
+  overriding system value
+  select x.id, x.patient_id, x.package_name, x.total_sessions, x.completed_sessions, x.package_amount, x.start_date, x.created_at
+  from jsonb_to_recordset(coalesce(p_data->'packages','[]'::jsonb)) as x(
+    id bigint, patient_id bigint, package_name text, total_sessions integer,
+    completed_sessions integer, package_amount numeric(12,2), start_date date, created_at timestamptz
+  );
+
+  insert into public.visits (id, patient_id, package_id, visit_date, session_number, attendance_status, treatment, fee, notes, created_at)
+  overriding system value
+  select x.id, x.patient_id, x.package_id, x.visit_date, x.session_number, x.attendance_status, x.treatment, x.fee, x.notes, x.created_at
+  from jsonb_to_recordset(coalesce(p_data->'visits','[]'::jsonb)) as x(
+    id bigint, patient_id bigint, package_id bigint, visit_date date, session_number integer,
+    attendance_status text, treatment text, fee numeric(12,2), notes text, created_at timestamptz
+  );
+
+  insert into public.home_visits (id, patient_id, visit_date, scheduled_at, status, treatment, fee, notes, assigned_to, created_at)
+  overriding system value
+  select x.id, x.patient_id, x.visit_date, x.scheduled_at, x.status, x.treatment, x.fee, x.notes, v_user_id, x.created_at
+  from jsonb_to_recordset(coalesce(p_data->'home_visits','[]'::jsonb)) as x(
+    id bigint, patient_id bigint, visit_date date, scheduled_at timestamptz, status text,
+    treatment text, fee numeric(12,2), notes text, assigned_to uuid, created_at timestamptz
+  );
+
+  insert into public.appointments (id, patient_id, patient_name, phone, appointment_at, duration_minutes, status, reason, notes, created_by, created_at)
+  overriding system value
+  select x.id, x.patient_id, x.patient_name, x.phone, x.appointment_at, x.duration_minutes, x.status, x.reason, x.notes, v_user_id, x.created_at
+  from jsonb_to_recordset(coalesce(p_data->'appointments','[]'::jsonb)) as x(
+    id bigint, patient_id bigint, patient_name text, phone text, appointment_at timestamptz,
+    duration_minutes integer, status text, reason text, notes text, created_by uuid, created_at timestamptz
+  );
+
+  insert into public.exercise_library (id, diagnosis, rehab_phase, title_hi, instructions_hi, purpose_hi, starting_position_hi, repetitions, duration, precautions_hi, media_path, video_quality, is_published, created_by, created_at, updated_at)
+  overriding system value
+  select x.id, x.diagnosis, x.rehab_phase, x.title_hi, x.instructions_hi, x.purpose_hi, x.starting_position_hi, x.repetitions, x.duration, x.precautions_hi, x.media_path, x.video_quality, x.is_published, v_user_id, x.created_at, x.updated_at
+  from jsonb_to_recordset(coalesce(p_data->'exercise_library','[]'::jsonb)) as x(
+    id bigint, diagnosis text, rehab_phase text, title_hi text, instructions_hi text,
+    purpose_hi text, starting_position_hi text, repetitions text, duration text,
+    precautions_hi text, media_path text, video_quality text, is_published boolean,
+    created_by uuid, created_at timestamptz, updated_at timestamptz
+  );
+
+  insert into public.payments (id, patient_id, visit_id, package_id, home_visit_id, amount, payment_method, payment_date, payment_category, notes)
+  overriding system value
+  select x.id, x.patient_id, x.visit_id, x.package_id, x.home_visit_id, x.amount, x.payment_method, x.payment_date, x.payment_category, x.notes
+  from jsonb_to_recordset(coalesce(p_data->'payments','[]'::jsonb)) as x(
+    id bigint, patient_id bigint, visit_id bigint, package_id bigint, home_visit_id bigint,
+    amount numeric(12,2), payment_method text, payment_date timestamptz, payment_category text, notes text
+  );
+
+  insert into public.clinic_settings (setting_key, setting_value, updated_by, updated_at)
+  select x.setting_key, x.setting_value, v_user_id, x.updated_at
+  from jsonb_to_recordset(coalesce(p_data->'clinic_settings','[]'::jsonb)) as x(
+    setting_key text, setting_value jsonb, updated_by uuid, updated_at timestamptz
+  );
+
+  perform setval(pg_get_serial_sequence('public.patients','id'), coalesce((select max(id) from public.patients),1), exists(select 1 from public.patients));
+  perform setval(pg_get_serial_sequence('public.packages','id'), coalesce((select max(id) from public.packages),1), exists(select 1 from public.packages));
+  perform setval(pg_get_serial_sequence('public.visits','id'), coalesce((select max(id) from public.visits),1), exists(select 1 from public.visits));
+  perform setval(pg_get_serial_sequence('public.home_visits','id'), coalesce((select max(id) from public.home_visits),1), exists(select 1 from public.home_visits));
+  perform setval(pg_get_serial_sequence('public.appointments','id'), coalesce((select max(id) from public.appointments),1), exists(select 1 from public.appointments));
+  perform setval(pg_get_serial_sequence('public.exercise_library','id'), coalesce((select max(id) from public.exercise_library),1), exists(select 1 from public.exercise_library));
+  perform setval(pg_get_serial_sequence('public.payments','id'), coalesce((select max(id) from public.payments),1), exists(select 1 from public.payments));
+
+  select jsonb_build_object(
+    'patients',(select count(*) from public.patients),
+    'packages',(select count(*) from public.packages),
+    'visits',(select count(*) from public.visits),
+    'home_visits',(select count(*) from public.home_visits),
+    'appointments',(select count(*) from public.appointments),
+    'exercise_library',(select count(*) from public.exercise_library),
+    'payments',(select count(*) from public.payments),
+    'clinic_settings',(select count(*) from public.clinic_settings)
+  ) into v_result;
+
+  return jsonb_build_object('success',true,'counts',v_result,'message','Backup imported successfully.');
+end;
+$$;
+
+revoke all on function public.import_clinic_backup(jsonb) from public, anon;
+grant execute on function public.import_clinic_backup(jsonb) to authenticated;
