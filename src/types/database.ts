@@ -558,6 +558,7 @@ export type Database = {
     }
     Functions: {
       next_patient_code: { Args: Record<PropertyKey, never>; Returns: string }
+      import_clinic_backup: { Args: { p_data: Json }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
