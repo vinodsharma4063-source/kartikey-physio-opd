@@ -346,10 +346,6 @@ export type Database = {
           otp_expires_at?: string | null
           otp_attempts?: number
           otp_consumed_at?: string | null
-          otp_hash?: string | null
-          otp_expires_at?: string | null
-          otp_attempts?: number
-          otp_consumed_at?: string | null
           patient_id: number
           revoked_at?: string | null
           token_hash: string
@@ -367,6 +363,10 @@ export type Database = {
           revoked_at?: string | null
           token_hash?: string
           view_count?: number
+          otp_hash?: string | null
+          otp_expires_at?: string | null
+          otp_attempts?: number
+          otp_consumed_at?: string | null
         }
         Relationships: [
           {
