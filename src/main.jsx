@@ -1391,7 +1391,8 @@ const safe = value =>
                   <td>{formatDisplayDate(visit.visit_date)}</td>
                   <td>{patient ? patient.full_name : "Patient #" + visit.patient_id}</td>
                   <td>{visit.status}</td>
-                  <td>₹{Number(visit.fee || 0).toFixed(2)}</td>\n                  <td><button type="button" disabled={loading} onClick={() => recordHomeVisitPayment(visit)}>Add Payment</button></td>
+                  <td>₹{Number(visit.fee || 0).toFixed(2)}</td>
+                  <td><button type="button" disabled={loading} onClick={() => recordHomeVisitPayment(visit)}>Add Payment</button></td>
                 </tr>;
               })}
               {homeVisits.length === 0 && <tr><td colSpan="5">No Home Visits Recorded</td></tr>}
