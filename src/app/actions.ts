@@ -153,6 +153,45 @@ export async function addExercise(form: FormData) {
   revalidatePath("/exercises");
 }
 
+export async function uploadExerciseMedia(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const { data: profile, error: profileError } = await supabase.from("user_profiles").select("role").eq("user_id", user.id).maybeSingle();
+  if (profileError || profile?.role !== "owner") throw new Error("केवल Clinic Owner exercise media upload कर सकता है।");
+
+  const exerciseId = Number(text(form, "exercise_id"));
+  const file = form.get("media_file");
+  if (!Number.isSafeInteger(exerciseId) || exerciseId <= 0 || !(file instanceof File) || file.size === 0) {
+    throw new Error("व्यायाम और media file चुनें।");
+  }
+  const allowedTypes: Record<string, string> = {
+    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+    "video/mp4": "mp4", "video/webm": "webm"
+  };
+  const extension = allowedTypes[file.type];
+  if (!extension) throw new Error("केवल JPG, PNG, WEBP, MP4 और WEBM files स्वीकार हैं।");
+  const maxBytes = file.type.startsWith("video/") ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+  if (file.size > maxBytes) throw new Error(file.type.startsWith("video/") ? "Video अधिकतम 100 MB हो सकता है।" : "Image अधिकतम 10 MB हो सकती है।");
+
+  const { data: exercise, error: exerciseError } = await supabase.from("exercise_library").select("id, media_path").eq("id", exerciseId).maybeSingle();
+  if (exerciseError || !exercise) throw new Error("व्यायाम रिकॉर्ड नहीं मिला।");
+
+  const path = `exercises/${exerciseId}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage.from("rehab-media").upload(path, file, {
+    contentType: file.type, cacheControl: "3600", upsert: false
+  });
+  if (uploadError) throw new Error("Media upload नहीं हुआ: " + uploadError.message);
+
+  const { error: updateError } = await supabase.from("exercise_library").update({ media_path: path }).eq("id", exerciseId);
+  if (updateError) {
+    await supabase.storage.from("rehab-media").remove([path]);
+    throw new Error("Media upload हुआ लेकिन exercise record update नहीं हुआ। कृपया दोबारा प्रयास करें।");
+  }
+  if (exercise.media_path && exercise.media_path !== path) {
+    await supabase.storage.from("rehab-media").remove([exercise.media_path]);
+  }
+  revalidatePath("/exercises");
+}
+
 export async function updatePatient(form: FormData) {
   const { supabase } = await requireUser();
   const id = Number(text(form, "patient_id"));
