@@ -20,13 +20,13 @@ export async function addPatient(form: FormData) {
   const full_name = text(form, "full_name");
   const ageText = text(form, "age");
   const age = ageText ? Number(ageText) : null;
-  if (full_name.length < 2 || (age !== null && (!Number.isInteger(age) || age < 0 || age > 120))) throw new Error("मरीज का नाम या उम्र सही भरें।");
+  if (full_name.length < 2 || (age !== null && (!Number.isInteger(age) || age < 0 || age > 120))) throw new Error("Enter a valid patient name and age.");
   const { error } = await supabase.from("patients").insert({
     full_name, phone: text(form, "phone") || null, age,
     gender: text(form, "gender") || null, address: text(form, "address") || null,
     diagnosis: text(form, "diagnosis") || null, medical_history: text(form, "medical_history") || null
   });
-  if (error) throw new Error("मरीज सेव नहीं हुआ: " + error.message);
+  if (error) throw new Error("Patient could not be saved: " + error.message);
   revalidatePath("/patients"); revalidatePath("/dashboard");
 }
 
@@ -38,18 +38,18 @@ export async function addVisit(form: FormData) {
   const fee = money(text(form, "fee"));
   const packageText = text(form, "package_id");
   const package_id = packageText ? Number(packageText) : null;
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !isIsoDate(visit_date)) throw new Error("मरीज और तारीख सही चुनें।");
-  if (!["Present", "Absent", "Holiday"].includes(attendance_status) || fee === null) throw new Error("उपस्थिति या फीस सही नहीं है।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !isIsoDate(visit_date)) throw new Error("Select a valid patient and date.");
+  if (!["Present", "Absent", "Holiday"].includes(attendance_status) || fee === null) throw new Error("Select a valid attendance status and fee.");
   if (package_id !== null) {
-    if (!Number.isSafeInteger(package_id) || package_id <= 0) throw new Error("पैकेज सही चुनें।");
+    if (!Number.isSafeInteger(package_id) || package_id <= 0) throw new Error("Select a valid package.");
     const { data: selectedPackage } = await supabase.from("packages").select("id").eq("id", package_id).eq("patient_id", patient_id).maybeSingle();
-    if (!selectedPackage) throw new Error("यह पैकेज चुने गए मरीज का नहीं है।");
+    if (!selectedPackage) throw new Error("This package does not belong to the selected patient.");
   }
   const { error } = await supabase.from("visits").insert({
     patient_id, package_id, visit_date, attendance_status, treatment: text(form, "treatment") || null,
     fee: attendance_status === "Present" ? fee : 0, notes: text(form, "notes") || null
   });
-  if (error) throw new Error("सेशन सेव नहीं हुआ: " + error.message);
+  if (error) throw new Error("Session could not be saved: " + error.message);
   revalidatePath("/opd"); revalidatePath("/patients"); revalidatePath("/reports"); revalidatePath("/billing");
 }
 
@@ -61,21 +61,21 @@ export async function addPayment(form: FormData) {
   const payment_category = text(form, "payment_category");
   const homeVisitText = text(form, "home_visit_id");
   const home_visit_id = homeVisitText ? Number(homeVisitText) : null;
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !isIsoDate(payment_date)) throw new Error("भुगतान विवरण सही भरें।");
-  if (!["clinic", "home_visit"].includes(payment_category)) throw new Error("भुगतान का प्रकार चुनें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || amount === null || amount <= 0 || !isIsoDate(payment_date)) throw new Error("Enter valid payment details.");
+  if (!["clinic", "home_visit"].includes(payment_category)) throw new Error("Select a payment category.");
   if (payment_category === "home_visit") {
-    if (home_visit_id === null || !Number.isSafeInteger(home_visit_id) || home_visit_id <= 0) throw new Error("होम विजिट भुगतान के लिए संबंधित होम विजिट चुनें।");
+    if (home_visit_id === null || !Number.isSafeInteger(home_visit_id) || home_visit_id <= 0) throw new Error("Select the relevant home visit for a home-visit payment.");
     const { data: linkedVisit, error: visitError } = await supabase.from("home_visits").select("id").eq("id", home_visit_id).eq("patient_id", patient_id).maybeSingle();
-    if (visitError || !linkedVisit) throw new Error("चुनी गई होम विजिट इस मरीज की नहीं है।");
+    if (visitError || !linkedVisit) throw new Error("The selected home visit does not belong to this patient.");
   } else if (home_visit_id !== null) {
-    throw new Error("क्लिनिक भुगतान में होम विजिट लिंक नहीं हो सकती।");
+    throw new Error("A home visit cannot be linked to a clinic payment.");
   }
   const { error } = await supabase.from("payments").insert({
     patient_id, amount, payment_date: new Date(payment_date + "T12:00:00+05:30").toISOString(),
     payment_method: text(form, "payment_method") || "Cash", payment_category, home_visit_id,
     notes: text(form, "notes") || null
   });
-  if (error) throw new Error("भुगतान सेव नहीं हुआ: " + error.message);
+  if (error) throw new Error("Payment could not be saved: " + error.message);
   revalidatePath("/payments"); revalidatePath("/reports"); revalidatePath("/billing");
 }
 
@@ -86,9 +86,9 @@ export async function addPackage(form: FormData) {
   const total_sessions = Number(text(form, "total_sessions"));
   const package_amount = money(text(form, "package_amount"));
   const start_date = text(form, "start_date") || todayIndia();
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || package_name.length < 2 || !Number.isInteger(total_sessions) || total_sessions < 1 || total_sessions > 500 || package_amount === null || !isIsoDate(start_date)) throw new Error("पैकेज विवरण सही भरें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || package_name.length < 2 || !Number.isInteger(total_sessions) || total_sessions < 1 || total_sessions > 500 || package_amount === null || !isIsoDate(start_date)) throw new Error("Enter valid package details.");
   const { error } = await supabase.from("packages").insert({ patient_id, package_name, total_sessions, package_amount, start_date });
-  if (error) throw new Error("पैकेज सेव नहीं हुआ: " + error.message);
+  if (error) throw new Error("Package could not be saved: " + error.message);
   revalidatePath("/packages"); revalidatePath("/patients");
 }
 
@@ -97,14 +97,14 @@ export async function addHomeVisit(form: FormData) {
   const patient_id = Number(text(form, "patient_id"));
   const visit_date = text(form, "visit_date");
   const fee = money(text(form, "fee"));
-  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !isIsoDate(visit_date) || fee === null) throw new Error("होम विजिट विवरण सही भरें।");
+  if (!Number.isSafeInteger(patient_id) || patient_id <= 0 || !isIsoDate(visit_date) || fee === null) throw new Error("Enter valid home visit details.");
   const status = text(form, "status") || "Scheduled";
-  if (!["Scheduled", "Completed", "Cancelled"].includes(status)) throw new Error("होम विजिट की स्थिति सही चुनें।");
+  if (!["Scheduled", "Completed", "Cancelled"].includes(status)) throw new Error("Select a valid home visit status.");
   const { error } = await supabase.from("home_visits").insert({
     patient_id, visit_date, fee, treatment: text(form, "treatment") || null,
     status, notes: text(form, "notes") || null
   });
-  if (error) throw new Error("होम विजिट सेव नहीं हुई: " + error.message);
+  if (error) throw new Error("Home visit could not be saved: " + error.message);
   revalidatePath("/home-visits");
 }
 
@@ -112,13 +112,13 @@ export async function addAppointment(form: FormData) {
   const { supabase, user } = await requireUser();
   const patient_name = text(form, "patient_name");
   const appointment_at = text(form, "appointment_at");
-  if (patient_name.length < 2 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(appointment_at)) throw new Error("मरीज का नाम और अपॉइंटमेंट समय भरें।");
+  if (patient_name.length < 2 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(appointment_at)) throw new Error("Enter the patient name and appointment time.");
   const { error } = await supabase.from("appointments").insert({
     patient_name, phone: text(form, "phone") || null,
     appointment_at: new Date(appointment_at + ":00+05:30").toISOString(),
     reason: text(form, "reason") || null, created_by: user.id
   });
-  if (error) throw new Error("अपॉइंटमेंट सेव नहीं हुई: " + error.message);
+  if (error) throw new Error("Appointment could not be saved: " + error.message);
   revalidatePath("/appointments");
 }
 
@@ -145,14 +145,14 @@ export async function updatePatient(form: FormData) {
   const age = ageText ? Number(ageText) : null;
   if (!Number.isSafeInteger(id) || id <= 0 || full_name.length < 2 ||
       (age !== null && (!Number.isInteger(age) || age < 0 || age > 120))) {
-    throw new Error("मरीज की जानकारी सही भरें।");
+    throw new Error("Enter valid patient details.");
   }
   const { error } = await supabase.from("patients").update({
     full_name, phone: text(form, "phone") || null, age,
     gender: text(form, "gender") || null, address: text(form, "address") || null,
     diagnosis: text(form, "diagnosis") || null, medical_history: text(form, "medical_history") || null
   }).eq("id", id);
-  if (error) throw new Error("मरीज का रिकॉर्ड अपडेट नहीं हुआ: " + error.message);
+  if (error) throw new Error("Patient record could not be updated: " + error.message);
   revalidatePath("/patients");
   revalidatePath(`/patients/${id}`);
   revalidatePath("/billing");
@@ -162,9 +162,9 @@ export async function updateHomeVisitStatus(form: FormData) {
   const { supabase } = await requireUser();
   const id = Number(text(form, "id"));
   const status = text(form, "status");
-  if (!Number.isSafeInteger(id) || id <= 0 || !["Scheduled", "Completed", "Cancelled"].includes(status)) throw new Error("होम विजिट स्थिति सही चुनें।");
+  if (!Number.isSafeInteger(id) || id <= 0 || !["Scheduled", "Completed", "Cancelled"].includes(status)) throw new Error("Select a valid home visit status.");
   const { error } = await supabase.from("home_visits").update({ status }).eq("id", id);
-  if (error) throw new Error("स्थिति अपडेट नहीं हुई: " + error.message);
+  if (error) throw new Error("Status could not be updated: " + error.message);
   revalidatePath("/home-visits"); revalidatePath("/reports");
 }
 
@@ -172,9 +172,9 @@ export async function updateAppointmentStatus(form: FormData) {
   const { supabase } = await requireUser();
   const id = Number(text(form, "id"));
   const status = text(form, "status");
-  if (!Number.isSafeInteger(id) || id <= 0 || !["Scheduled", "Confirmed", "Completed", "Cancelled", "No Show"].includes(status)) throw new Error("अपॉइंटमेंट स्थिति सही चुनें।");
+  if (!Number.isSafeInteger(id) || id <= 0 || !["Scheduled", "Confirmed", "Completed", "Cancelled", "No Show"].includes(status)) throw new Error("Select a valid appointment status.");
   const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
-  if (error) throw new Error("अपॉइंटमेंट स्थिति अपडेट नहीं हुई: " + error.message);
+  if (error) throw new Error("अपॉइंटमेंट Status could not be updated: " + error.message);
   revalidatePath("/appointments");
 }
 
@@ -183,9 +183,9 @@ export async function setExercisePublished(form: FormData) {
   const id = Number(text(form, "id"));
   const is_published = text(form, "is_published") === "true";
   const { data: profile } = await supabase.from("user_profiles").select("role").eq("user_id", user.id).maybeSingle();
-  if (profile?.role !== "owner") throw new Error("केवल क्लिनिक मालिक व्यायाम प्रकाशित कर सकते हैं।");
-  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("व्यायाम रिकॉर्ड सही नहीं है।");
+  if (profile?.role !== "owner") throw new Error("Only the clinic owner can publish exercises.");
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Invalid exercise record.");
   const { error } = await supabase.from("exercise_library").update({ is_published }).eq("id", id);
-  if (error) throw new Error("व्यायाम स्थिति अपडेट नहीं हुई: " + error.message);
+  if (error) throw new Error("व्यायाम Status could not be updated: " + error.message);
   revalidatePath("/exercises");
 }
