@@ -1,5 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { clinic } from "@/lib/clinic";
+import { calculateBalance } from "@/lib/billing";
 
 type Patient = { patient_code: string | null; full_name: string; phone: string | null; address: string | null; diagnosis: string | null };
 type Visit = { visit_date: string; session_number: number | null; attendance_status: string; treatment: string | null; fee: number | string | null };
@@ -23,6 +24,7 @@ const styles = StyleSheet.create({
 export function PatientBill({ patient, visits, payments, period }: { patient: Patient; visits: Visit[]; payments: Payment[]; period?: string }) {
   const fees = visits.reduce((sum, item) => sum + Number(item.fee ?? 0), 0);
   const paid = payments.filter(p => !p.payment_category || p.payment_category === "clinic").reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
+  const balance = calculateBalance(fees, paid);
   return <Document title={`Patient Bill - ${patient.full_name}`}>
     <Page size="A4" style={styles.page}>
       <Text style={styles.clinic}>{clinic.name}</Text>
@@ -39,7 +41,7 @@ export function PatientBill({ patient, visits, payments, period }: { patient: Pa
       <Text style={styles.section}>Payment History</Text>
       <View style={[styles.row, styles.head]}><Text style={styles.cell}>Date</Text><Text style={styles.cell}>Method</Text><Text style={styles.cell}>Amount (INR)</Text></View>
       {payments.filter(p => !p.payment_category || p.payment_category === "clinic").map((p, i) => <View key={i} style={styles.row}><Text style={styles.cell}>{p.payment_date ? new Date(p.payment_date).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : "—"}</Text><Text style={styles.cell}>{p.payment_method ?? "—"}</Text><Text style={styles.cell}>{Number(p.amount).toFixed(2)}</Text></View>)}
-      <View style={styles.total}><Text>Total Session Fees: INR {fees.toFixed(2)}</Text><Text>Total Paid: INR {paid.toFixed(2)}</Text><Text>Balance Due: INR {(fees-paid).toFixed(2)}</Text></View>
+      <View style={styles.total}><Text>Total Session Fees: INR {fees.toFixed(2)}</Text><Text>Total Paid: INR {paid.toFixed(2)}</Text><Text>Balance Due: INR {balance.balanceDue.toFixed(2)}</Text>{balance.advanceCredit > 0 ? <Text>Advance Credit: INR {balance.advanceCredit.toFixed(2)}</Text> : null}</View>
       <Text style={styles.footer}>This is a computer-generated patient statement from {clinic.name}.</Text>
     </Page>
   </Document>;
