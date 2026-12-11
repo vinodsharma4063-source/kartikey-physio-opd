@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { addPayment } from "@/app/actions";
 
 type Patient={id:number;patient_code:string|null;full_name:string};
-type Visit={id:number;patient_id:number;visit_date:string;session_number:number|null;attendance_status:string};
+type Visit={id:number;patient_id:number;visit_date:string|null;session_number:number|null;attendance_status:string};
 type Package={id:number;patient_id:number;package_name:string};
 type HomeVisit={id:number;patient_id:number;visit_date:string;status:string};
 
