@@ -23,12 +23,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     visitsQuery = visitsQuery.gte("visit_date", from).lte("visit_date", to);
     paymentsQuery = paymentsQuery.gte("payment_date", from + "T00:00:00+05:30").lt("payment_date", new Date(new Date(to + "T00:00:00+05:30").getTime() + 86400000).toISOString());
   }
-  const [{ data: patient, error }, { data: visits }, { data: payments }] = await Promise.all([
+  const [{ data: patient, error: patientError }, { data: visits, error: visitsError }, { data: payments, error: paymentsError }] = await Promise.all([
     supabase.from("patients").select("patient_code,full_name,phone,address,diagnosis").eq("id", patientId).maybeSingle(),
     visitsQuery,
     paymentsQuery
   ]);
-  if (error || !patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
+  if (patientError || !patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });\n  if (visitsError || paymentsError) return NextResponse.json({ error: "Could not load the complete billing history. Please try again." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   const period = from && to ? `${from} to ${to}` : undefined;
   const document = React.createElement(PatientBill, { patient, visits: (visits ?? []).map((visit) => ({ ...visit, visit_date: visit.visit_date ?? "" })), payments: payments ?? [], period }) as unknown as React.ReactElement<DocumentProps>;
   const pdf = await renderToBuffer(document);
