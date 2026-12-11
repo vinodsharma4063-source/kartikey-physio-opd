@@ -15,7 +15,7 @@ async function allRows<T>(query: { range: (from: number, to: number) => PromiseL
 }
 
 const validDate = (value: string | null) => {
-  if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
@@ -23,7 +23,7 @@ const validDate = (value: string | null) => {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { supabase } = await requireUser();
   const { id } = await params;
-  if (!/^\\d+$/.test(id)) return NextResponse.json({ error: "Invalid patient id" }, { status: 400 });
+  if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid patient id" }, { status: 400 });
   const patientId = Number(id);
   const from = request.nextUrl.searchParams.get("from");
   const to = request.nextUrl.searchParams.get("to");
