@@ -21,7 +21,7 @@ describe("backup section validation", () => {
     expect(validateBackupSections({ ...validBackup, visits: {} })).toContain("visits");
   });
 
-  it("rejects an empty patient list", () => {
+  it("accepts older version-1 backups without the newer optional sections", () => {\n    expect(validateBackupSections(validBackup)).toBeNull();\n  });\n\n  it("rejects an optional section with the wrong type", () => {\n    expect(validateBackupSections({ ...validBackup, payment_allocations: {} })).toContain("payment_allocations");\n  });\n\n  it("rejects an empty patient list", () => {
     expect(validateBackupSections({ ...validBackup, patients: [] })).toContain("no patient");
   });
 });
