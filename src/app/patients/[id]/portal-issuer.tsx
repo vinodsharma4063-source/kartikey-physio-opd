@@ -38,7 +38,7 @@ export default function PatientPortalIssuer({ patientId }: { patientId: number }
       {copied && <p role="status" className="text-xs text-emerald-700">Message copied. WhatsApp पर भेजने से पहले link और PIN अलग-अलग भेजें।</p>}
       {issued.phone && <a className="ml-2 inline-block text-sm font-semibold text-green-700 underline" href={`https://wa.me/${issued.phone.replace(/\D/g,"")}?text=${encodeURIComponent(linkMessage)}`} target="_blank" rel="noreferrer">Send Portal Link on WhatsApp</a>}
       <button type="button" onClick={() => copy(pinMessage)} className="ml-2 rounded-lg border px-3 py-2 text-sm font-semibold">Copy PIN Separately</button>
-      {issued.phone && <a className="ml-2 inline-block text-sm font-semibold text-green-700 underline" href={`https://wa.me/${issued.phone.replace(/\\D/g,"")}?text=${encodeURIComponent(pinMessage)}`} target="_blank" rel="noreferrer">Send PIN Separately on WhatsApp</a>}
+      {issued.phone && <a className="ml-2 inline-block text-sm font-semibold text-green-700 underline" href={`https://wa.me/${issued.phone.replace(/\D/g,"")}?text=${encodeURIComponent(pinMessage)}`} target="_blank" rel="noreferrer">Send PIN Separately on WhatsApp</a>}
       <p className="text-xs text-amber-700">सुरक्षा: Portal link और PIN अलग-अलग संदेश में भेजें। WhatsApp/SMS auto-send provider अभी configured नहीं है।</p>
     </div>}
   </section>;
