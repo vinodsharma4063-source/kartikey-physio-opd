@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signInWithPassword, requestPasswordReset } from "./actions";
 import { clinic } from "@/lib/clinic";
+import LoginSubmitButton from "./submit-button";
 
 type Props = { searchParams: Promise<{ error?: string; message?: string }> };
 const messages: Record<string, string> = {
@@ -30,7 +31,7 @@ export default async function LoginPage({ searchParams }: Props) {
           <label className="block text-sm font-semibold text-slate-700">Password
             <input name="password" type="password" autoComplete="current-password" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
           </label>
-          <button className="w-full rounded-lg bg-blue-700 px-4 py-3 font-bold text-white shadow-md transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Sign In Securely</button>
+          <LoginSubmitButton />
         </form>
         <form action={requestPasswordReset} className="mt-4">
           <input type="hidden" name="email" value="vinodsharma4063@gmail.com" />
