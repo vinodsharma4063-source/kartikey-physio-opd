@@ -4,7 +4,7 @@ import { calculateBalance } from "@/lib/billing";
 
 type Patient = { patient_code: string | null; full_name: string; phone: string | null; address: string | null; diagnosis: string | null };
 type Visit = { visit_date: string; session_number: number | null; attendance_status: string; treatment: string | null; fee: number | string | null };
-type Payment = { payment_date: string | null; amount: number | string; payment_method: string | null; payment_category?: string | null };
+type Payment = { payment_date: string | null; amount: number | string; payment_method: string | null; payment_category?: string | null; visit_id?: number | null; package_id?: number | null; home_visit_id?: number | null };
 
 const styles = StyleSheet.create({
   page: { padding: 34, fontSize: 9, color: "#172033", fontFamily: "Helvetica" },
@@ -39,8 +39,8 @@ export function PatientBill({ patient, visits, payments, period }: { patient: Pa
       <View style={[styles.row, styles.head]}><Text style={styles.cell}>Date</Text><Text style={styles.cell}>Session</Text><Text style={styles.cell}>Status</Text><Text style={styles.cell}>Treatment</Text><Text style={styles.cell}>Fee (INR)</Text></View>
       {visits.map((v, i) => <View key={i} style={styles.row}><Text style={styles.cell}>{v.visit_date}</Text><Text style={styles.cell}>{v.session_number ?? "—"}</Text><Text style={styles.cell}>{v.attendance_status}</Text><Text style={styles.cell}>{v.treatment ?? "—"}</Text><Text style={styles.cell}>{Number(v.fee ?? 0).toFixed(2)}</Text></View>)}
       <Text style={styles.section}>Payment History</Text>
-      <View style={[styles.row, styles.head]}><Text style={styles.cell}>Date</Text><Text style={styles.cell}>Method</Text><Text style={styles.cell}>Amount (INR)</Text></View>
-      {payments.filter(p => !p.payment_category || p.payment_category === "clinic").map((p, i) => <View key={i} style={styles.row}><Text style={styles.cell}>{p.payment_date ? new Date(p.payment_date).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : "—"}</Text><Text style={styles.cell}>{p.payment_method ?? "—"}</Text><Text style={styles.cell}>{Number(p.amount).toFixed(2)}</Text></View>)}
+      <View style={[styles.row, styles.head]}><Text style={styles.cell}>Date</Text><Text style={styles.cell}>Method</Text><Text style={styles.cell}>Linked To</Text><Text style={styles.cell}>Amount (INR)</Text></View>
+      {payments.filter(p => !p.payment_category || p.payment_category === "clinic").map((p, i) => <View key={i} style={styles.row}><Text style={styles.cell}>{p.payment_date ? new Date(p.payment_date).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : "—"}</Text><Text style={styles.cell}>{p.payment_method ?? "—"}</Text><Text style={styles.cell}>{p.visit_id != null ? `OPD Session #${p.visit_id}` : p.package_id != null ? `Package #${p.package_id}` : p.home_visit_id != null ? `Home Visit #${p.home_visit_id}` : "Clinic / Unlinked"}</Text><Text style={styles.cell}>{Number(p.amount).toFixed(2)}</Text></View>)}
       <View style={styles.total}><Text>Total Session Fees: INR {fees.toFixed(2)}</Text><Text>Total Paid: INR {paid.toFixed(2)}</Text><Text>Balance Due: INR {balance.balanceDue.toFixed(2)}</Text>{balance.advanceCredit > 0 ? <Text>Advance Credit: INR {balance.advanceCredit.toFixed(2)}</Text> : null}</View>
       <Text style={styles.footer}>This is a computer-generated patient statement from {clinic.name}.</Text>
     </Page>
