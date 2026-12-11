@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { validateBackupSections } from "@/lib/backup-validation";
 
 const TABLES = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
 const PRIMARY_KEYS: Record<(typeof TABLES)[number], string> = { patients:"id", visits:"id", payments:"id", packages:"id", home_visits:"id", appointments:"id", exercise_library:"id", clinic_settings:"setting_key" };
@@ -22,8 +23,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "This is not a supported Kartikey Clinic backup (version 1)." }, { status: 400 });
     }
     const data = payload.data as Record<string, unknown>;
-    const invalid = TABLES.filter((table) => data[table] !== undefined && !Array.isArray(data[table]));
-    if (invalid.length) return NextResponse.json({ error: "The following tables are not provided as arrays: " + invalid.join(", ") }, { status: 400 });
+    const sectionError = validateBackupSections(data);
+    if (sectionError) return NextResponse.json({ error: sectionError }, { status: 400 });
     const counts = Object.fromEntries(TABLES.map((table) => [table, Array.isArray(data[table]) ? (data[table] as unknown[]).length : 0]));
     const patients = (Array.isArray(data.patients) ? data.patients : []) as Record<string, unknown>[];
     if (patients.some((p) => !p || typeof p !== "object" || typeof p.full_name !== "string" || !p.full_name.trim())) {
