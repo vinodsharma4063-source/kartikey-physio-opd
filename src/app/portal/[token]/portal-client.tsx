@@ -3,12 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type PortalData = { ok?: boolean; message?: string; patient?: { id:number; name:string; patient_code:string|null }; exercises?: Array<{ id:number; title_hi:string; diagnosis:string; rehab_phase:string; instructions_hi:string; purpose_hi:string|null; starting_position_hi:string|null; repetitions:string|null; duration:string|null; precautions_hi:string|null; patient_notes_hi:string|null }> };
-async function sha256(value: string) {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest)).map((b)=>b.toString(16).padStart(2,"0")).join("");
-}
+type PortalData = { ok?: boolean; message?: string; patient?: { id:number; name:string; patient_code:string|null }; exercises?: Array<{ id:number; title_hi:string; diagnosis:string; rehab_phase:string; instructions_hi:string; purpose_hi:string|null; starting_position_hi:string|null; repetitions:string|null; duration:string|null; precautions_hi:string|null; patient_notes_hi:string|null; media_url:string|null }> };
 function deviceId() {
   const key = "kprc_patient_portal_device";
   let id = localStorage.getItem(key);
@@ -24,12 +19,12 @@ export default function PatientPortalClient({ token }: { token:string }) {
   async function verify(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const tokenHash = await sha256(token);
-      const deviceHash = await sha256(deviceId());
-      const otpHash = pin.length===6 ? await sha256(pin) : null;
-      const { data: result, error: rpcError } = await supabase.rpc("redeem_patient_portal_access", {
-        p_token_hash: tokenHash, p_otp_hash: otpHash, p_device_hash: deviceHash,
-        p_user_agent: navigator.userAgent.slice(0,300)
+      const deviceHash = await (async () => {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deviceId()));
+        return Array.from(new Uint8Array(digest)).map((b)=>b.toString(16).padStart(2,"0")).join("");
+      })();
+      const { data: result, error: rpcError } = await supabase.functions.invoke("patient-portal-access", {
+        body: { token, pin, deviceHash, userAgent: navigator.userAgent.slice(0,300) }
       });
       if (rpcError) throw new Error("Portal verification सेवा उपलब्ध नहीं है।");
       const payload = result as PortalData;
@@ -57,6 +52,11 @@ export default function PatientPortalClient({ token }: { token:string }) {
           {(e.repetitions||e.duration)&&<p className="mt-3 text-sm font-semibold">दोहराव / अवधि: {e.repetitions??"—"} · {e.duration??"—"}</p>}
           {e.patient_notes_hi&&<p className="mt-3 rounded-lg bg-teal-50 p-3 text-sm"><b>आपके लिए विशेष निर्देश:</b> {e.patient_notes_hi}</p>}
           {e.precautions_hi&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm"><b>सावधानी:</b> {e.precautions_hi}</p>}
+          {e.media_url&&<div className="relative z-10 mt-4 overflow-hidden rounded-xl bg-slate-900" onContextMenu={(event)=>event.preventDefault()}>
+            { /\\.(mp4|webm)(?:\\?|$)/i.test(e.media_url) ? <video src={e.media_url} controls playsInline controlsList="nodownload noplaybackrate" disablePictureInPicture className="w-full" /> : <img src={e.media_url} alt={e.title_hi} className="max-h-96 w-full object-contain" draggable={false}/>}
+            <span className="pointer-events-none absolute bottom-3 right-3 rounded bg-black/40 px-2 py-1 text-[10px] font-bold text-white/80">{data.patient?.patient_code} · KARTIKEY PHYSIO</span>
+            <p className="bg-slate-800 px-3 py-2 text-[10px] text-white/70">सुरक्षित मीडिया लिंक सीमित समय के लिए उपलब्ध है। स्क्रीन रिकॉर्डिंग या कॉपी को पूरी तरह रोकना संभव नहीं है।</p>
+          </div>}
           <p className="mt-4 border-t pt-2 text-[11px] text-slate-400">यह exercise plan आपके लिए है। दर्द बढ़ने पर व्यायाम रोककर क्लिनिक से संपर्क करें।</p>
         </article>)}
         {!data.exercises?.length&&<p className="rounded-xl bg-white p-5 text-sm text-slate-600">अभी आपके लिए कोई व्यायाम assign नहीं किया गया है।</p>}</div>
