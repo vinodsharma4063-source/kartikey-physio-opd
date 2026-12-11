@@ -9,7 +9,7 @@ async function allRows<T>(query:{range:(from:number,to:number)=>PromiseLike<{dat
 export default async function ReportsPage({searchParams}:Props){
  const {supabase}=await requireUser();
  const {month=currentIndiaMonth()}=await searchParams;
- const safeMonth=/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)?month:currentIndiaMonth();
+ const safeMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(month)?month:currentIndiaMonth();
  const start=safeMonth+"-01";
  const end=new Date(Date.UTC(Number(safeMonth.slice(0,4)),Number(safeMonth.slice(5,7)),1)).toISOString().slice(0,10);
  let data:{amount:number|string;payment_category:string;payment_date:string}[]=[];
