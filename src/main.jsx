@@ -320,6 +320,11 @@ const [billToText, setBillToText] = useState("");
       if (passphrase.length < 12) {
         throw new Error("Backup Password कम से कम 12 अक्षर का होना चाहिए।");
       }
+      const confirmPassphrase = window.prompt("उसी Backup Password को दोबारा दर्ज करके Confirm करें।");
+      if (confirmPassphrase === null) return;
+      if (confirmPassphrase !== passphrase) {
+        throw new Error("दोनों Password एक जैसे नहीं हैं। कृपया फिर से Backup बनाएँ।");
+      }
       if (!window.crypto?.subtle) {
         throw new Error("इस Browser में Secure Encryption उपलब्ध नहीं है। HTTPS पर Chrome इस्तेमाल करें।");
       }
