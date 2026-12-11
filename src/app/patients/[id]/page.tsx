@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { updatePatient } from "@/app/actions";
+import { updatePatient, assignExerciseToPatient, deactivatePatientExercise } from "@/app/actions";
 import { calculateAccountLedger } from "@/lib/billing";
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,13 +20,15 @@ export default async function PatientDetailPage({ params }: Props) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const patientId = Number(id);
-  const [{ data: patient, error }, visits, payments, packages, homeVisits, allocations] = await Promise.all([
+  const [{ data: patient, error }, visits, payments, packages, homeVisits, allocations, exercises, assignments] = await Promise.all([
     supabase.from("patients").select("*").eq("id", patientId).maybeSingle(),
     allRows(supabase.from("visits").select("*").eq("patient_id", patientId).order("visit_date").order("id")),
     allRows(supabase.from("payments").select("*").eq("patient_id", patientId).order("payment_date", { ascending: false })),
     allRows(supabase.from("packages").select("id,package_name,total_sessions,completed_sessions,package_amount,start_date").eq("patient_id", patientId).order("start_date")),
     allRows(supabase.from("home_visits").select("id,visit_date,status,fee,treatment").eq("patient_id", patientId).order("visit_date")),
-    allRows(supabase.from("payment_allocations").select("amount").eq("patient_id", patientId))
+    allRows(supabase.from("payment_allocations").select("amount").eq("patient_id", patientId)),
+    allRows(supabase.from("exercise_library").select("id,diagnosis,title_hi,rehab_phase").eq("is_published", true).order("diagnosis").order("title_hi")),
+    allRows(supabase.from("patient_exercise_assignments").select("id,exercise_id,is_active,patient_notes_hi").eq("patient_id", patientId).eq("is_active", true))
   ]);
   if (error || !patient) notFound();
 
@@ -63,6 +65,17 @@ export default async function PatientDetailPage({ params }: Props) {
           <button className="rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white sm:col-span-2">Update Patient Details</button>
         </form>
       </details>
+      <section className="mt-6 rounded-2xl border border-teal-100 bg-teal-50/40 p-5">
+        <h2 className="font-bold">Patient Exercise Plan</h2>
+        <p className="mt-1 text-sm text-slate-600">केवल Published व्यायाम इस मरीज को assign किए जा सकते हैं।</p>
+        <form action={assignExerciseToPatient} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <input type="hidden" name="patient_id" value={patientId}/>
+          <label className="text-sm">व्यायाम चुनें<select name="exercise_id" required className="mt-1 block w-full rounded-lg border p-2"><option value="">Select exercise</option>{exercises.map(e=><option key={e.id} value={e.id}>{e.title_hi} · {e.diagnosis} · {e.rehab_phase}</option>)}</select></label>
+          <label className="text-sm">मरीज के लिए निर्देश<textarea name="patient_notes_hi" rows={1} maxLength={1000} placeholder="वैकल्पिक निर्देश" className="mt-1 block w-full rounded-lg border p-2"/></label>
+          <button className="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white">Assign Exercise</button>
+        </form>
+        <div className="mt-4 divide-y rounded-lg border bg-white">{assignments.map(a=>{const e=exercises.find(item=>item.id===a.exercise_id);return <div key={a.id} className="flex items-center justify-between gap-3 p-3"><div><b className="text-sm">{e?.title_hi??"Exercise"}</b><p className="text-xs text-slate-500">{e?.diagnosis} · {e?.rehab_phase}{a.patient_notes_hi? " · "+a.patient_notes_hi:""}</p></div><form action={deactivatePatientExercise}><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="assignment_id" value={a.id}/><button className="rounded-lg border px-3 py-1.5 text-xs font-semibold">Remove</button></form></div>})}{!assignments.length&&<p className="p-4 text-sm text-slate-500">अभी कोई exercise assign नहीं है।</p>}</div>
+      </section>
       <a href={`/api/billing/patient/${patientId}`} className="mt-5 inline-flex rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white">Download Complete Patient Bill PDF</a>
       <form action={`/api/billing/patient/${patientId}`} method="get" className="mt-5 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm">From Date<input name="from" type="date" required className="mt-1 block w-full rounded-lg border p-2"/></label>
