@@ -154,7 +154,10 @@ const [billToText, setBillToText] = useState("");
   }, []);
 
   useEffect(() => {
-    if (session) loadPatients();
+    if (session) {
+      loadPatients();
+      loadHomeVisits();
+    }
   }, [session]);
 
   useEffect(() => {
