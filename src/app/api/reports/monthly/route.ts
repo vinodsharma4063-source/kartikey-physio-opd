@@ -6,7 +6,7 @@ import { clinic } from "@/lib/clinic";
 export async function GET(request: NextRequest) {
   const { supabase } = await requireUser();
   const month = request.nextUrl.searchParams.get("month") ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()).slice(0, 7);
-  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) return NextResponse.json({ error: "Month must be YYYY-MM" }, { status: 400 });
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return NextResponse.json({ error: "Month must be YYYY-MM" }, { status: 400 });
   const start = month + "-01";
   const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1)).toISOString().slice(0, 10);
   const startTimestamp = start + "T00:00:00+05:30";
