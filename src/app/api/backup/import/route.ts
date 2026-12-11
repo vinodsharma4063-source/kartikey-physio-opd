@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import type { Json } from "@/types/database";
+import { validateBackupSections } from "@/lib/backup-validation";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const TABLES = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
@@ -30,8 +31,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unsupported Kartikey Clinic backup. Version 1 is required." }, { status: 400 });
     }
     const data = payload.data as Record<string, unknown>;
-    const invalid = TABLES.filter((table) => data[table] !== undefined && !Array.isArray(data[table]));
-    if (invalid.length) return NextResponse.json({ error: "Invalid backup sections: " + invalid.join(", ") }, { status: 400 });
+    const sectionError = validateBackupSections(data);
+    if (sectionError) return NextResponse.json({ error: sectionError }, { status: 400 });
 
     const patients = (Array.isArray(data.patients) ? data.patients : []) as Record<string, unknown>[];
     if (patients.some((p) => !p || typeof p !== "object" || typeof p.full_name !== "string" || !p.full_name.trim())) {
