@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { updatePatient, assignExerciseToPatient, deactivatePatientExercise } from "@/app/actions";
+import { updatePatient, assignExerciseToPatient, deactivatePatientExercise, revokePatientPortalAccess } from "@/app/actions";
 import { calculateAccountLedger } from "@/lib/billing";
 import PatientPortalIssuer from "./portal-issuer";
 type Props = { params: Promise<{ id: string }> };
@@ -21,7 +21,7 @@ export default async function PatientDetailPage({ params }: Props) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const patientId = Number(id);
-  const [{ data: patient, error }, visits, payments, packages, homeVisits, allocations, exercises, assignments] = await Promise.all([
+  const [{ data: patient, error }, visits, payments, packages, homeVisits, allocations, exercises, assignments, portalLinks] = await Promise.all([
     supabase.from("patients").select("*").eq("id", patientId).maybeSingle(),
     allRows(supabase.from("visits").select("*").eq("patient_id", patientId).order("visit_date").order("id")),
     allRows(supabase.from("payments").select("*").eq("patient_id", patientId).order("payment_date", { ascending: false })),
@@ -29,7 +29,8 @@ export default async function PatientDetailPage({ params }: Props) {
     allRows(supabase.from("home_visits").select("id,visit_date,status,fee,treatment").eq("patient_id", patientId).order("visit_date")),
     allRows(supabase.from("payment_allocations").select("amount").eq("patient_id", patientId)),
     allRows(supabase.from("exercise_library").select("id,diagnosis,title_hi,rehab_phase").eq("is_published", true).order("diagnosis").order("title_hi")),
-    allRows(supabase.from("patient_exercise_assignments").select("id,exercise_id,is_active,patient_notes_hi").eq("patient_id", patientId).eq("is_active", true))
+    allRows(supabase.from("patient_exercise_assignments").select("id,exercise_id,is_active,patient_notes_hi").eq("patient_id", patientId).eq("is_active", true)),
+    allRows(supabase.from("patient_portal_access").select("id,created_at,expires_at,view_count,max_views,device_hash").eq("patient_id", patientId).is("revoked_at", null).order("created_at", { ascending: false }))
   ]);
   if (error || !patient) notFound();
 
@@ -78,6 +79,13 @@ export default async function PatientDetailPage({ params }: Props) {
         <div className="mt-4 divide-y rounded-lg border bg-white">{assignments.map(a=>{const e=exercises.find(item=>item.id===a.exercise_id);return <div key={a.id} className="flex items-center justify-between gap-3 p-3"><div><b className="text-sm">{e?.title_hi??"Exercise"}</b><p className="text-xs text-slate-500">{e?.diagnosis} · {e?.rehab_phase}{a.patient_notes_hi? " · "+a.patient_notes_hi:""}</p></div><form action={deactivatePatientExercise}><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="assignment_id" value={a.id}/><button className="rounded-lg border px-3 py-1.5 text-xs font-semibold">Remove</button></form></div>})}{!assignments.length&&<p className="p-4 text-sm text-slate-500">अभी कोई exercise assign नहीं है।</p>}</div>
       </section>
       <PatientPortalIssuer patientId={patientId}/>
+      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <h3 className="font-semibold">Active Portal Links</h3>
+        <div className="mt-2 divide-y">{portalLinks.map(link=><div key={link.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+          <div><p className="font-medium">Created: {new Date(link.created_at).toLocaleString("en-IN")}</p><p className="text-xs text-slate-500">Expires: {new Date(link.expires_at).toLocaleString("en-IN")} · Views: {link.view_count}/{link.max_views} · Device: {link.device_hash ? "Bound" : "Not yet bound"}</p></div>
+          <form action={revokePatientPortalAccess}><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="access_id" value={link.id}/><button className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700">Revoke Link</button></form>
+        </div>)}{!portalLinks.length&&<p className="py-3 text-sm text-slate-500">कोई active portal link नहीं है।</p>}</div>
+      </section>
       <a href={`/api/billing/patient/${patientId}`} className="mt-5 inline-flex rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white">Download Complete Patient Bill PDF</a>
       <form action={`/api/billing/patient/${patientId}`} method="get" className="mt-5 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm">From Date<input name="from" type="date" required className="mt-1 block w-full rounded-lg border p-2"/></label>
