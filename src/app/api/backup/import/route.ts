@@ -4,7 +4,6 @@ import type { Json } from "@/types/database";
 import { validateBackupSections } from "@/lib/backup-validation";
 
 const MAX_BYTES = 20 * 1024 * 1024;
-const TABLES = ["patients","visits","payments","packages","home_visits","appointments","exercise_library","clinic_settings"] as const;
 
 export async function POST(request: NextRequest) {
   try {
