@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { issuePatientPortalLink } from "@/app/actions";
 
 export default function PatientPortalIssuer({ patientId }: { patientId: number }) {
@@ -8,7 +8,7 @@ export default function PatientPortalIssuer({ patientId }: { patientId: number }
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setIssued(null); setCopied(false);
     const form = new FormData(); form.set("patient_id", String(patientId));
     startTransition(async () => {
