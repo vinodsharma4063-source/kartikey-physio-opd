@@ -6,8 +6,8 @@ test("clinic landing page displays official identity", async ({ page }) => {
     name: "Kartikey Physiotherapy & Rehabilitation Clinic"
   })).toBeVisible();
   await expect(page.getByText("BPT/029")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Clinic Staff Login →" })).toHaveAttribute("href", "/login");
-  await expect(page.getByRole("link", { name: "Clinic Staff Login →" })).toHaveCSS("color", "rgb(18, 60, 189)");
+  await expect(page.getByRole("link", { name: "Clinic Staff Login" })).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("link", { name: "Clinic Staff Login" })).toHaveCSS("color", "rgb(18, 60, 189)");
 });
 
 test("health endpoint responds", async ({ request }) => {
