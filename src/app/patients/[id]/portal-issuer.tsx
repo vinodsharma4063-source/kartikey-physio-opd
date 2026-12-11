@@ -22,7 +22,8 @@ export default function PatientPortalIssuer({ patientId }: { patientId: number }
   async function copy(text: string) {
     await navigator.clipboard.writeText(text); setCopied(true);
   }
-  const message = issued ? `Kartikey Physiotherapy Clinic - आपका Exercise Portal Link: ${url}\nOTP/PIN: ${issued.pin}\nPIN 15 मिनट में expire होगा। Link 7 दिन तक valid है और पहले device से bind होगा। इसे किसी अन्य व्यक्ति से share न करें।` : "";
+  const linkMessage = issued ? `Kartikey Physiotherapy Clinic - आपका Exercise Portal Link: ${url}\nइस लिंक की वैधता 7 दिन है। इसे किसी अन्य व्यक्ति से share न करें।` : "";
+  const pinMessage = issued ? `आपका Patient Portal One-Time PIN: ${issued.pin}\nयह PIN 15 मिनट में expire होगा। इसे केवल अपने clinic portal में दर्ज करें।` : "";
   return <section className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/40 p-5">
     <h2 className="font-bold">Secure Patient Portal Link</h2>
     <p className="mt-1 text-sm text-slate-600">मरीज को WhatsApp पर link और अलग से PIN भेजें। PIN केवल 15 मिनट valid है। Link 7 दिन और अधिकतम 20 views तक valid रहेगा।</p>
@@ -33,10 +34,12 @@ export default function PatientPortalIssuer({ patientId }: { patientId: number }
       <div><p className="text-xs text-slate-500">Portal Link</p><p className="break-all text-sm font-medium">{url}</p></div>
       <div><p className="text-xs text-slate-500">One-time PIN</p><p className="text-2xl font-bold tracking-[0.25em]">{issued.pin}</p></div>
       <p className="text-xs text-slate-500">PIN expiry: 15 मिनट · Link expiry: {new Date(issued.expiresAt).toLocaleString("en-IN")}</p>
-      <button type="button" onClick={() => copy(message)} className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white">Copy WhatsApp Message</button>
+      <button type="button" onClick={() => copy(linkMessage)} className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white">Copy WhatsApp Message</button>
       {copied && <p role="status" className="text-xs text-emerald-700">Message copied. WhatsApp पर भेजने से पहले link और PIN अलग-अलग भेजें।</p>}
-      {issued.phone && <a className="ml-2 inline-block text-sm font-semibold text-green-700 underline" href={`https://wa.me/${issued.phone.replace(/\D/g,"")}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">Open WhatsApp</a>}
-      <p className="text-xs text-amber-700">सुरक्षा: PIN को link से अलग संदेश में भेजें। SMS/WhatsApp OTP auto-send अभी configured नहीं है।</p>
+      {issued.phone && <a className="ml-2 inline-block text-sm font-semibold text-green-700 underline" href={`https://wa.me/${issued.phone.replace(/\D/g,"")}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">Send Portal Link on WhatsApp</a>}
+      <button type="button" onClick={() => copy(pinMessage)} className="ml-2 rounded-lg border px-3 py-2 text-sm font-semibold">Copy PIN Separately</button>
+      {issued.phone && <a className="ml-2 inline-block text-sm font-semibold text-green-700 underline" href={`https://wa.me/${issued.phone.replace(/\\D/g,"")}?text=${encodeURIComponent(pinMessage)}`} target="_blank" rel="noreferrer">Send PIN Separately on WhatsApp</a>}
+      <p className="text-xs text-amber-700">सुरक्षा: Portal link और PIN अलग-अलग संदेश में भेजें। WhatsApp/SMS auto-send provider अभी configured नहीं है।</p>
     </div>}
   </section>;
 }
