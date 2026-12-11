@@ -266,6 +266,55 @@ export type Database = {
           },
         ]
       }
+      patient_exercise_assignments: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          exercise_id: number
+          id: number
+          is_active: boolean
+          patient_id: number
+          patient_notes_hi: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          exercise_id: number
+          id?: never
+          is_active?: boolean
+          patient_id: number
+          patient_notes_hi?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          exercise_id?: number
+          id?: never
+          is_active?: boolean
+          patient_id?: number
+          patient_notes_hi?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_exercise_assignments_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_library"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_exercise_assignments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_portal_access: {
         Row: {
           created_at: string
@@ -275,6 +324,10 @@ export type Database = {
           id: string
           last_accessed_at: string | null
           max_views: number
+          otp_hash: string | null
+          otp_expires_at: string | null
+          otp_attempts: number
+          otp_consumed_at: string | null
           patient_id: number
           revoked_at: string | null
           token_hash: string
@@ -289,6 +342,14 @@ export type Database = {
           id?: string
           last_accessed_at?: string | null
           max_views?: number
+          otp_hash?: string | null
+          otp_expires_at?: string | null
+          otp_attempts?: number
+          otp_consumed_at?: string | null
+          otp_hash?: string | null
+          otp_expires_at?: string | null
+          otp_attempts?: number
+          otp_consumed_at?: string | null
           patient_id: number
           revoked_at?: string | null
           token_hash: string
