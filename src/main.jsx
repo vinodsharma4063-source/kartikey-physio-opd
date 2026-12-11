@@ -65,6 +65,11 @@ function App() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [patients, setPatients] = useState([]);
+  const [homeVisits, setHomeVisits] = useState([]);
+  const [homeVisitForm, setHomeVisitForm] = useState({
+    patient_id: "", visit_date: getLocalISODate(), status: "Completed",
+    treatment: "", fee: "", payment_received: "", payment_method: "Cash", notes: ""
+  });
   const [search, setSearch] = useState("");
 
   const [form, setForm] = useState({
@@ -364,6 +369,82 @@ const [billToText, setBillToText] = useState("");
 
     if (error) setError(error.message);
     else setPatients(data || []);
+  }
+
+  async function loadHomeVisits() {
+    const { data, error } = await supabase
+      .from("home_visits")
+      .select("*")
+      .order("visit_date", { ascending: false })
+      .limit(100);
+    if (error) setError("Home Visit History: " + error.message);
+    else setHomeVisits(data || []);
+  }
+
+  async function addHomeVisit(event) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    const fee = Number(homeVisitForm.fee || 0);
+    const paid = Number(homeVisitForm.payment_received || 0);
+    if (!homeVisitForm.patient_id) {
+      setError("कृपया Home Visit के लिए Patient चुनें।");
+      return;
+    }
+    if (fee < 0 || paid < 0) {
+      setError("Fee और Payment शून्य से कम नहीं हो सकते।");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data: visit, error: visitError } = await supabase
+        .from("home_visits")
+        .insert([{
+          patient_id: Number(homeVisitForm.patient_id),
+          visit_date: homeVisitForm.visit_date,
+          status: homeVisitForm.status,
+          treatment: homeVisitForm.treatment.trim() || null,
+          fee,
+          notes: homeVisitForm.notes.trim() || null,
+          assigned_to: session?.user?.id || null
+        }])
+        .select("id")
+        .single();
+      if (visitError) throw visitError;
+
+      if (paid > 0) {
+        const { error: paymentError } = await supabase
+          .from("payments")
+          .insert([{
+            patient_id: Number(homeVisitForm.patient_id),
+            home_visit_id: visit.id,
+            amount: paid,
+            payment_method: homeVisitForm.payment_method,
+            payment_date: homeVisitForm.visit_date,
+            payment_category: "home_visit",
+            notes: "Home Visit collection"
+          }]);
+        if (paymentError) {
+          setMessage("Home Visit सेव हो गया, लेकिन Payment दर्ज नहीं हुई: " + paymentError.message);
+        } else {
+          setMessage("Home Visit और Payment दोनों सफलतापूर्वक सेव हो गए।");
+        }
+      } else {
+        setMessage("Home Visit सेव हो गया। Payment बाद में दर्ज की जा सकती है।");
+      }
+
+      setHomeVisitForm({
+        patient_id: "", visit_date: getLocalISODate(), status: "Completed",
+        treatment: "", fee: "", payment_received: "", payment_method: "Cash", notes: ""
+      });
+      await loadHomeVisits();
+      await loadMonthlyCollection();
+    } catch (err) {
+      setError("Home Visit सेव नहीं हुआ: " + err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function nextPatientCode() {
@@ -1219,6 +1300,70 @@ const safe = value =>
       </section>
 
       <section className="card">
+        <h2>Home Visit Entry & Collection</h2>
+        <form className="patient-form" onSubmit={addHomeVisit}>
+          <label>Patient *</label>
+          <select
+            value={homeVisitForm.patient_id}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, patient_id: e.target.value })}
+            required
+          >
+            <option value="">Select Patient</option>
+            {patients.map(patient => (
+              <option key={patient.id} value={patient.id}>
+                {patient.patient_code} — {patient.full_name}
+              </option>
+            ))}
+          </select>
+          <label>Home Visit Date *</label>
+          <input type="date" value={homeVisitForm.visit_date}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, visit_date: e.target.value })} required />
+          <label>Status</label>
+          <select value={homeVisitForm.status}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, status: e.target.value })}>
+            <option value="Completed">Completed</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <label>Treatment</label>
+          <input value={homeVisitForm.treatment}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, treatment: e.target.value })}
+            placeholder="Physiotherapy treatment" />
+          <label>Home Visit Fee (₹)</label>
+          <input type="number" min="0" step="0.01" value={homeVisitForm.fee}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, fee: e.target.value })} />
+          <label>Payment Received Now (₹)</label>
+          <input type="number" min="0" step="0.01" value={homeVisitForm.payment_received}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, payment_received: e.target.value })}
+            placeholder="0 if unpaid" />
+          <label>Payment Method</label>
+          <select value={homeVisitForm.payment_method}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, payment_method: e.target.value })}>
+            <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option>
+          </select>
+          <label>Notes</label>
+          <textarea value={homeVisitForm.notes}
+            onChange={e => setHomeVisitForm({ ...homeVisitForm, notes: e.target.value })} />
+          <button type="submit" disabled={loading}>Save Home Visit</button>
+        </form>
+        <h3>Recent Home Visits</h3>
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Date</th><th>Patient</th><th>Status</th><th>Fee</th></tr></thead>
+            <tbody>
+              {homeVisits.map(visit => {
+                const patient = patients.find(item => item.id === visit.patient_id);
+                return <tr key={visit.id}>
+                  <td>{formatDisplayDate(visit.visit_date)}</td>
+                  <td>{patient ? patient.full_name : "Patient #" + visit.patient_id}</td>
+                  <td>{visit.status}</td>
+                  <td>₹{Number(visit.fee || 0).toFixed(2)}</td>
+                </tr>;
+              })}
+              {homeVisits.length === 0 && <tr><td colSpan="4">No Home Visits Recorded</td></tr>}
+            </tbody>
+          </table>
+        </div>
         <h2>Secure Data Backup / Restore</h2>
         <p>Backup में मरीज, Sessions, Payments, Home Visits, Packages और Clinic की संबंधित जानकारी JSON फाइल में सुरक्षित होगी।</p>
         <button type="button" onClick={exportClinicBackup} disabled={backupBusy}>
