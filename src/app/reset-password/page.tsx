@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { updatePassword } from "./actions";
+import ResetPasswordSubmitButton from "./submit-button";
 type Props={searchParams:Promise<{error?:string}>};
 const errors:Record<string,string>={weak:"Use at least 10 characters for your password.",mismatch:"The passwords do not match.",reset_session:"The reset link has expired. Request a new link.",failed:"Password was not updated. Please try again."};
 export default async function ResetPasswordPage({searchParams}:Props){
@@ -12,6 +13,6 @@ export default async function ResetPasswordPage({searchParams}:Props){
  <form action={updatePassword} className="mt-6 space-y-4">
  <label className="block text-sm">New Password<input name="password" type="password" minLength={10} required autoComplete="new-password" className="mt-1 w-full rounded-lg border p-3"/></label>
  <label className="block text-sm">Confirm Password<input name="confirm" type="password" minLength={10} required autoComplete="new-password" className="mt-1 w-full rounded-lg border p-3"/></label>
- <button className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white">Update Password</button>
+ <ResetPasswordSubmitButton />
  </form></section></main>;
 }
