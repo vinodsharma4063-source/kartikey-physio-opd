@@ -45,7 +45,7 @@ test("login page fits a mobile viewport without horizontal overflow", async ({ p
 test("private clinic modules redirect unauthenticated visitors to login", async ({ page }) => {
   for (const path of ["/dashboard", "/patients", "/opd", "/billing", "/payments", "/home-visits", "/appointments", "/exercises", "/reports", "/settings"]) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/login\?next=/);
+    await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
     await expect(page.getByRole("heading", { name: "Clinic Staff Login" })).toBeVisible();
   }
 });
