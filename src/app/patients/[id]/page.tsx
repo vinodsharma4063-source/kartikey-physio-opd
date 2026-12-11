@@ -18,7 +18,7 @@ async function allRows<T>(query: { range: (from: number, to: number) => PromiseL
 export default async function PatientDetailPage({ params }: Props) {
   const { supabase } = await requireUser();
   const { id } = await params;
-  if (!/^\\d+$/.test(id)) notFound();
+  if (!/^\d+$/.test(id)) notFound();
   const patientId = Number(id);
   const [{ data: patient, error }, visits, payments, packages, homeVisits, allocations] = await Promise.all([
     supabase.from("patients").select("*").eq("id", patientId).maybeSingle(),
