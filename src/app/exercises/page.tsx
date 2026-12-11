@@ -17,8 +17,8 @@ export default async function ExercisesPage(){
  </form></section><section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="font-bold">सेव किए गए व्यायाम</h2>{error?<p className="mt-4 text-rose-700">{error.message}</p>:<div className="mt-4 grid gap-3 md:grid-cols-2">{exercises.map(e=><article key={e.id} className="rounded-xl border border-slate-200 p-4"><p className="text-xs font-semibold text-teal-700">{e.diagnosis} · {e.rehab_phase}</p><h3 className="mt-1 font-bold">{e.title_hi}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{e.instructions_hi}</p>{e.purpose_hi&&<p className="mt-2 text-sm"><b>उद्देश्य:</b> {e.purpose_hi}</p>}<p className="mt-2 text-xs text-slate-500">{e.repetitions??""} {e.duration??""} · {e.video_quality}</p>
  {isOwner&&<div className="mt-3 rounded-lg bg-slate-50 p-3">
    {e.media_path?<p className="mb-2 text-xs text-emerald-700">Private media जुड़ा है</p>:<p className="mb-2 text-xs text-slate-500">अभी कोई media नहीं है</p>}
-   {e.mediaUrl&&e.media_path&&/\\.(mp4|webm)$/i.test(e.media_path)?<video className="mb-3 max-h-48 w-full rounded-lg" src={e.mediaUrl} controls playsInline controlsList="nodownload"/>:null}
-   {e.mediaUrl&&e.media_path&&/\\.(jpg|jpeg|png|webp)$/i.test(e.media_path)?<img className="mb-3 max-h-48 rounded-lg object-contain" src={e.mediaUrl} alt={e.title_hi}/>:null}
+   {e.mediaUrl&&e.media_path&&/\.(mp4|webm)$/i.test(e.media_path)?<video className="mb-3 max-h-48 w-full rounded-lg" src={e.mediaUrl} controls playsInline controlsList="nodownload"/>:null}
+   {e.mediaUrl&&e.media_path&&/\.(jpg|jpeg|png|webp)$/i.test(e.media_path)?<img className="mb-3 max-h-48 rounded-lg object-contain" src={e.mediaUrl} alt={e.title_hi}/>:null}
    <form action={uploadExerciseMedia} className="space-y-2">
      <input type="hidden" name="exercise_id" value={e.id}/>
      <input name="media_file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required className="block w-full text-xs"/>
