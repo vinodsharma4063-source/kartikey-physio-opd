@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { addVisit } from "@/app/actions";
+import { treatmentSuggestions } from "@/lib/treatments";
 export default async function OpdPage() {
   const { supabase } = await requireUser();
   const [{ data: patients }, { data: packages }, { data: visits, error }] = await Promise.all([
@@ -16,7 +17,7 @@ export default async function OpdPage() {
           <label className="block text-sm">Date *<input name="visit_date" type="date" required defaultValue={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())} className="mt-1 w-full rounded-lg border p-2"/></label>
           <label className="block text-sm">Package (Optional)<select name="package_id" className="mt-1 w-full rounded-lg border p-2"><option value="">Regular Session</option>{(packages??[]).map(p=><option key={p.id} value={p.id}>{p.package_name} — {(p.patients as {full_name?:string}|null)?.full_name??"Patient"} ({p.completed_sessions??0}/{p.total_sessions})</option>)}</select></label>
           <label className="block text-sm">Attendance<select name="attendance_status" className="mt-1 w-full rounded-lg border p-2"><option>Present</option><option>Absent</option><option>Holiday</option></select></label>
-          <label className="block text-sm">Treatment<input name="treatment" placeholder="IFT, TENS..." className="mt-1 w-full rounded-lg border p-2"/></label>
+          <label className="block text-sm">Treatment<input name="treatment" list="treatment-options" placeholder="Type or select: IFT, TENS..." className="mt-1 w-full rounded-lg border p-2"/><datalist id="treatment-options">{treatmentSuggestions.map((treatment)=><option key={treatment} value={treatment}/>)}</datalist><span className="mt-1 block text-xs text-slate-500">Select a common treatment or enter multiple treatments separated by commas.</span></label>
           <label className="block text-sm">Session Fee (₹)<input name="fee" type="number" min="0" step="0.01" defaultValue="500" className="mt-1 w-full rounded-lg border p-2"/></label>
           <label className="block text-sm">Notes<textarea name="notes" rows={2} className="mt-1 w-full rounded-lg border p-2"/></label>
           <button className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white">Save Session</button>
